@@ -1,0 +1,113 @@
+<Project>
+  <Name>Tim 13</Name>
+  <ProjectItem type="NClass.DiagramEditor.ClassDiagram.Diagram" assembly="NClass.DiagramEditor, Version=2.4.1823.0, Culture=neutral, PublicKeyToken=null">
+    <Name>SpaceObservation</Name>
+    <Language>CSharp</Language>
+    <Entities>
+      <Entity type="Class">
+        <Name>Observatory</Name>
+        <Access>Public</Access>
+        <Location left="671" top="61" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Member type="Field">private string name</Member>
+        <Member type="Field">private string observedObject</Member>
+        <Member type="Field">private DateTime observationDate</Member>
+        <Member type="Field">public Telescope utilizedTelescope</Member>
+        <Member type="Field">public Location observatoryLocation</Member>
+        <Modifier>None</Modifier>
+      </Entity>
+      <Entity type="Class">
+        <Name>Telescope</Name>
+        <Access>Public</Access>
+        <Location left="366" top="61" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Member type="Field">private TelescopeType type</Member>
+        <Member type="Field">private string label</Member>
+        <Member type="Field">private double precision</Member>
+        <Modifier>None</Modifier>
+      </Entity>
+      <Entity type="Class">
+        <Name>Location</Name>
+        <Access>Public</Access>
+        <Location left="986" top="61" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Member type="Field">private double latitude</Member>
+        <Member type="Field">private double longitude</Member>
+        <Modifier>None</Modifier>
+      </Entity>
+      <Entity type="Class">
+        <Name>SatelliteObservation</Name>
+        <Access>Public</Access>
+        <Location left="673" top="325" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Member type="Field">protected string target</Member>
+        <Member type="Field">protected string timestamp</Member>
+        <Member type="Field">protected string telescope</Member>
+        <Modifier>Abstract</Modifier>
+      </Entity>
+      <Entity type="Class">
+        <Name>Satellite</Name>
+        <Access>Public</Access>
+        <Location left="986" top="325" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Member type="Field">private string designation</Member>
+        <Member type="Field">private string position</Member>
+        <Member type="Field">private double altitude</Member>
+        <Modifier>None</Modifier>
+      </Entity>
+      <Entity type="Comment">
+        <Text>Primarna klasa - Observatory
++ stanja: Active, EquipmentCalibration, SpecialMission, Inactive
+
+Izdvojena klasa - Sattelite
+
+ostale su pomocne
+
+LiveCharts2 grafikon - Basic Polar
+
+Na prikazu svih zadataka osmatranja, omogućiti prikaz i osmatranja koji su realizovani koristeći satelit</Text>
+        <Location left="124" top="325" />
+        <Size width="404" height="184" />
+      </Entity>
+      <Entity type="Enum">
+        <Name>TelescopeType</Name>
+        <Access>Public</Access>
+        <Location left="124" top="61" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Value>REFRACTING</Value>
+        <Value>REFLECTING</Value>
+        <Value>CATADIOPTRIC</Value>
+      </Entity>
+    </Entities>
+    <Relationships>
+      <Relationship type="Generalization" first="4" second="3">
+        <StartOrientation>Horizontal</StartOrientation>
+        <EndOrientation>Horizontal</EndOrientation>
+      </Relationship>
+      <Relationship type="Association" first="0" second="2">
+        <Label>located on</Label>
+        <StartOrientation>Horizontal</StartOrientation>
+        <EndOrientation>Horizontal</EndOrientation>
+        <Direction>Unidirectional</Direction>
+        <AssociationType>Association</AssociationType>
+        <StartMultiplicity>0..*</StartMultiplicity>
+        <EndMultiplicity>1</EndMultiplicity>
+      </Relationship>
+      <Relationship type="Association" first="0" second="1">
+        <Label>contains</Label>
+        <StartOrientation>Horizontal</StartOrientation>
+        <EndOrientation>Horizontal</EndOrientation>
+        <Direction>Unidirectional</Direction>
+        <AssociationType>Association</AssociationType>
+        <StartMultiplicity>0..*</StartMultiplicity>
+        <EndMultiplicity>1</EndMultiplicity>
+      </Relationship>
+    </Relationships>
+  </ProjectItem>
+</Project>
