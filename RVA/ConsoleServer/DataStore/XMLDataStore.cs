@@ -2,7 +2,7 @@
 using System.IO;
 using System.Xml.Serialization;
 
-namespace Server.DataStore
+namespace ConsoleServer.DataStore
 {
     public class XmlDataStore<T> : IDataStoreStrategy<T>
     {

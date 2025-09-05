@@ -2,7 +2,7 @@
 using System.IO;
 using System.Linq;
 
-namespace Server.DataStore
+namespace ConsoleServer.DataStore
 {
     public class CsvDataStore<T> : IDataStoreStrategy<T>
     {

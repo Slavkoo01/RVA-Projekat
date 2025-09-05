@@ -1,4 +1,4 @@
-﻿namespace Server.DataStore
+﻿namespace ConsoleServer.DataStore
 {
     public interface ICsvMapper<T>
     {

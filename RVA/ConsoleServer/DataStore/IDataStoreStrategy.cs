@@ -1,6 +1,6 @@
 ﻿using System.Collections.Generic;
 
-namespace Server.DataStore
+namespace ConsoleServer.DataStore
 {
     public interface IDataStoreStrategy<T>
     {

@@ -3,7 +3,7 @@ using System.Globalization;
 using Common.Dtos;
 using Common.Enums;
 
-namespace Server.DataStore
+namespace ConsoleServer.DataStore
 {
     public class ObservatoryCsvMapper : ICsvMapper<ObservatoryDto>
     {

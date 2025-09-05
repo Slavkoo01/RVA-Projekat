@@ -1,20 +1,22 @@
 ﻿using Common.Contracts;
 using Common.Dtos;
 using Common.Enums;
-using Server.DataStore;
-using Server.Repository;
+using ConsoleServer.DataStore.DataStoreStrategyPicker;
+using ConsoleServer.Repository;
 using System;
 using System.Collections.Generic;
 
-namespace Server
+
+namespace ConsoleServer.Services
 {
     public class ObservatoryService : IObservatoryService
     {
         private readonly IRepository<ObservatoryDto> _repo;
-
+        private IStrategyPicker<ObservatoryDto> _picker;
         public ObservatoryService()
         {
-            var strategy = new JsonDataStore<ObservatoryDto>("observatories.json");
+            _picker = new StrategyPicker();
+            var strategy = _picker.Choose();
             _repo = new ObservatoryRepository(strategy);
         }
 

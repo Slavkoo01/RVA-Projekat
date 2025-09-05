@@ -1,11 +1,11 @@
 ﻿using Common.Dtos;
 using Common.Enums;
-using Server.DataStore;
+using ConsoleServer.DataStore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Server.Repository
+namespace ConsoleServer.Repository
 {
     public class ObservatoryRepository : IRepository<ObservatoryDto>
     {

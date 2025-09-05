@@ -2,7 +2,7 @@
 using System.IO;
 using Newtonsoft.Json;
 
-namespace Server.DataStore
+namespace ConsoleServer.DataStore
 {
     public class JsonDataStore<T> : IDataStoreStrategy<T>
     {
