@@ -77,7 +77,7 @@ Na prikazu svih zadataka osmatranja, omogućiti prikaz i osmatranja koji su real
       <Entity type="Enum">
         <Name>TelescopeType</Name>
         <Access>Public</Access>
-        <Location left="124" top="61" />
+        <Location left="171" top="61" />
         <Size width="162" height="216" />
         <Collapsed>False</Collapsed>
         <Value>REFRACTING</Value>
