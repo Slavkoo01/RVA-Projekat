@@ -25,6 +25,9 @@ namespace Common.Contracts
 
         [OperationContract]
         ObservatoryDto AdvanceState(Guid id);
+
+        [OperationContract]
+        void AddSatelliteObservation(SatelliteObservationDto observation, SatelliteDto satellite);
     }
 
 }

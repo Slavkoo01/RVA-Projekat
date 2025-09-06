@@ -5,7 +5,7 @@ namespace Common.Dtos
 {
     public class ObservatoryDto
     {
-        public Guid Id { get; set; }
+        public Guid Id { get; set; } 
         public string Name { get; set; }
         public string ObservedObject { get; set; }
         public DateTime ObservationDate { get; set; }

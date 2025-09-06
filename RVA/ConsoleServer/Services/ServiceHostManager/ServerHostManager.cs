@@ -7,6 +7,8 @@ using ConsoleServer.Repository;
 using System;
 using System.ServiceModel;
 using ConsoleServer.DataStore.DataStoreStrategyPicker;
+using System.Data.SqlClient;
+using Common.Logging;
 
 namespace ServerHost
 {
@@ -25,11 +27,12 @@ namespace ServerHost
 
             _host = new ServiceHost(typeof(ObservatoryService));
             _host.Open();
-
+            Logger.Info("Service started successfully.");
             Console.WriteLine("Service running at:");
             foreach (var endpoint in _host.Description.Endpoints)
             {
                 Console.WriteLine($" → {endpoint.Address}");
+                Logger.Info($"Endpoint: {endpoint.Address}");
             }
             Console.WriteLine();
         }
@@ -44,6 +47,7 @@ namespace ServerHost
                 _host = null;
             }
             Console.WriteLine("Service stopped.");
+            Logger.Info("Service stopped.");
         }
 
         public void Dispose()

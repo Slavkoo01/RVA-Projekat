@@ -4,7 +4,7 @@ using System;
 
 namespace Common.Adapter
 {
-    public class SatelliteAdapter
+    public class SatelliteAdapter : ISatelliteAdapter
     {
         private readonly SatelliteObservationDto _observation;
         private readonly SatelliteDto _satellite;
@@ -40,7 +40,7 @@ namespace Common.Adapter
 
         private double ExtractLatitude(string position)
         {
-           if(string.IsNullOrEmpty(position))
+           if(string.IsNullOrEmpty(position)) 
             {
                 var parts = position.Split(',');
                 if (parts.Length == 2 &&

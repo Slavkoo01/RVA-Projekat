@@ -1,6 +1,7 @@
 ﻿using Common.Contracts;
 using Common.Dtos;
 using Common.Enums;
+using Common.Adapter;
 using ConsoleServer.DataStore.DataStoreStrategyPicker;
 using ConsoleServer.Repository;
 using System;
@@ -52,6 +53,13 @@ namespace ConsoleServer.Services
             _repo.Save();
             return true;
         }
+        public void AddSatelliteObservation(SatelliteObservationDto obs, SatelliteDto sat)
+        {
+            var adapter = new SatelliteAdapter(obs, sat);
+            var observatoryDto = adapter.ToObservatoryDto();
+            _repo.Add(observatoryDto);
+        }
+
 
         public ObservatoryDto AdvanceState(Guid id)
         {
