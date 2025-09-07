@@ -27,12 +27,12 @@ namespace ServerHost
 
             _host = new ServiceHost(typeof(ObservatoryService));
             _host.Open();
-            Logger.Info("Service started successfully.");
+            Logger.ServerInfo("Service started successfully.");
             Console.WriteLine("Service running at:");
             foreach (var endpoint in _host.Description.Endpoints)
             {
                 Console.WriteLine($" → {endpoint.Address}");
-                Logger.Info($"Endpoint: {endpoint.Address}");
+                Logger.ServerInfo($"Endpoint: {endpoint.Address}");
             }
             Console.WriteLine();
         }
@@ -47,7 +47,7 @@ namespace ServerHost
                 _host = null;
             }
             Console.WriteLine("Service stopped.");
-            Logger.Info("Service stopped.");
+            Logger.ServerInfo("Service stopped.");
         }
 
         public void Dispose()

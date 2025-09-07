@@ -12,8 +12,7 @@ namespace ConsoleServer
     {
         static void Main(string[] args)
         {
-
-            Logger.Info("=== Server starting up with explicit config ===");
+          
             using (var manager = new ServerHostManager())
             {
                 manager.Start();
