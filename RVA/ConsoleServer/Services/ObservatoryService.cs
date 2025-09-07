@@ -6,89 +6,208 @@ using ConsoleServer.DataStore.DataStoreStrategyPicker;
 using ConsoleServer.Repository;
 using System;
 using System.Collections.Generic;
-
+using Common.Logging;
 
 namespace ConsoleServer.Services
 {
     public class ObservatoryService : IObservatoryService
     {
         private readonly IRepository<ObservatoryDto> _repo;
-        private IStrategyPicker<ObservatoryDto> _picker;
+        private readonly IStrategyPicker<ObservatoryDto> _picker;
+
         public ObservatoryService()
         {
-            _picker = new StrategyPicker();
-            var strategy = _picker.Choose();
-            _repo = new ObservatoryRepository(strategy);
+            try
+            {
+                _picker = new StrategyPicker();
+                var strategy = _picker.Choose();
+                _repo = new ObservatoryRepository(strategy);
+
+                Logger.ServerInfo("ObservatoryService initialized successfully.");
+            }
+            catch (Exception ex)
+            {
+                Logger.ServerFatal($"Failed to initialize ObservatoryService: {ex.Message}");
+                throw;
+            }
         }
 
-        public List<ObservatoryDto> GetAll() => _repo.GetAll();
+        public List<ObservatoryDto> GetAll()
+        {
+            try
+            {
+                var list = _repo.GetAll();
+                Logger.ServerInfo($"GetAll called. Returning {list.Count} observatories.");
+                return list;
+            }
+            catch (Exception ex)
+            {
+                Logger.ServerError($"Error in GetAll: {ex}");
+                throw;
+            }
+        }
 
         public List<ObservatoryDto> Search(string query)
         {
-            query = query?.ToLower() ?? "";
-            return _repo.GetAll().FindAll(o =>
-                o.Name.ToLower().Contains(query) ||
-                o.ObservedObject.ToLower().Contains(query) ||
-                o.UtilizedTelescope.Label.ToLower().Contains(query));
+            try
+            {
+                query = query?.ToLower() ?? "";
+                Logger.ServerDebug($"Search called with query: '{query}'");
+
+                var list = _repo.GetAll().FindAll(o =>
+                    o.Name.ToLower().Contains(query) ||
+                    o.ObservedObject.ToLower().Contains(query) ||
+                    o.UtilizedTelescope.Label.ToLower().Contains(query));
+
+                if (list.Count == 0)
+                {
+                    Logger.ServerWarn($"Search found no results for query '{query}'.");
+                }
+                else
+                {
+                    Logger.ServerInfo($"Search found {list.Count} items for query '{query}'.");
+                }
+
+                return list;
+            }
+            catch (Exception ex)
+            {
+                Logger.ServerError($"Error in Search('{query}'): {ex}");
+                throw;
+            }
         }
 
         public ObservatoryDto Add(ObservatoryDto dto)
         {
-            dto.Id = Guid.NewGuid();
-            _repo.Add(dto);
-            _repo.Save();
-            return dto;
+            try
+            {
+                dto.Id = Guid.NewGuid();
+                _repo.Add(dto);
+                _repo.Save();
+
+                Logger.ServerInfo($"Add called. Added new observatory with ID {dto.Id}.");
+                return dto;
+            }
+            catch (Exception ex)
+            {
+                Logger.ServerError($"Error in Add: {ex}");
+                throw;
+            }
         }
 
         public ObservatoryDto Update(ObservatoryDto dto)
         {
-            _repo.Update(dto);
-            _repo.Save();
-            return dto;
+            try
+            {
+                if (_repo.GetById(dto.Id) == null)
+                {
+                    Logger.ServerWarn($"Update failed: Observatory with ID {dto.Id} not found.");
+                    return null;
+                }
+
+                _repo.Update(dto);
+                _repo.Save();
+                Logger.ServerInfo($"Update called. Updated observatory with ID {dto.Id}.");
+                return dto;
+            }
+            catch (Exception ex)
+            {
+                Logger.ServerError($"Error in Update({dto.Id}): {ex}");
+                throw;
+            }
         }
 
         public bool Delete(Guid id)
         {
-            _repo.Delete(id);
-            _repo.Save();
-            return true;
-        }
-        public void AddSatelliteObservation(SatelliteObservationDto obs, SatelliteDto sat)
-        {
-            var adapter = new SatelliteAdapter(obs, sat);
-            var observatoryDto = adapter.ToObservatoryDto();
-            _repo.Add(observatoryDto);
+            try
+            {
+                if (_repo.GetById(id) == null)
+                {
+                    Logger.ServerWarn($"Delete failed: Observatory with ID {id} not found.");
+                    return false;
+                }
+
+                _repo.Delete(id);
+                _repo.Save();
+
+                Logger.ServerInfo($"Delete called. Observatory with ID {id} removed.");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Logger.ServerError($"Error in Delete({id}): {ex}");
+                throw;
+            }
         }
 
+        public void AddSatelliteObservation(SatelliteObservationDto obs, SatelliteDto sat)
+        {
+            try
+            {
+                if (obs == null || sat == null)
+                {
+                    Logger.ServerWarn("AddSatelliteObservation failed: null observation or satellite.");
+                    return;
+                }
+
+                var adapter = new SatelliteAdapter(obs, sat);
+                var observatoryDto = adapter.ToObservatoryDto();
+
+                _repo.Add(observatoryDto);
+                _repo.Save();
+
+                Logger.ServerInfo($"AddSatelliteObservation added observation via satellite '{sat.Designation}'.");
+            }
+            catch (Exception ex)
+            {
+                Logger.ServerError($"Error in AddSatelliteObservation: {ex}");
+                throw;
+            }
+        }
 
         public ObservatoryDto AdvanceState(Guid id)
         {
-            var obs = _repo.GetById(id);
-            if (obs == null) return null;
-
-            switch (obs.State)
+            try
             {
-                case ObservatoryState.ACTIVE:
-                    obs.State = ObservatoryState.EQIPMENT_CALIBRATION;
-                    break;
+                var obs = _repo.GetById(id);
+                if (obs == null)
+                {
+                    Logger.ServerWarn($"AdvanceState failed: Observatory with ID {id} not found.");
+                    return null;
+                }
 
-                case ObservatoryState.EQIPMENT_CALIBRATION:
-                    obs.State = ObservatoryState.SPECIAL_MISSION;
-                    break;
+                Logger.ServerDebug($"AdvanceState called for ID {id}. Current state: {obs.State}");
 
-                case ObservatoryState.SPECIAL_MISSION:
-                    obs.State = ObservatoryState.INACTIVE;
-                    break;
+                switch (obs.State)
+                {
+                    case ObservatoryState.ACTIVE:
+                        obs.State = ObservatoryState.EQIPMENT_CALIBRATION;
+                        break;
 
-                default:
-                    obs.State = ObservatoryState.ACTIVE;
-                    break;
+                    case ObservatoryState.EQIPMENT_CALIBRATION:
+                        obs.State = ObservatoryState.SPECIAL_MISSION;
+                        break;
+
+                    case ObservatoryState.SPECIAL_MISSION:
+                        obs.State = ObservatoryState.INACTIVE;
+                        break;
+
+                    default:
+                        obs.State = ObservatoryState.ACTIVE;
+                        break;
+                }
+
+                _repo.Update(obs);
+                _repo.Save();
+
+                Logger.ServerInfo($"AdvanceState: Observatory {id} moved to {obs.State}.");
+                return obs;
             }
-
-
-            _repo.Update(obs);
-            _repo.Save();
-            return obs;
+            catch (Exception ex)
+            {
+                Logger.ServerError($"Error in AdvanceState({id}): {ex}");
+                throw;
+            }
         }
     }
 }
