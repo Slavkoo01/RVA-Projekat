@@ -1,20 +1,25 @@
-﻿using Common.Contracts;
+﻿using Common.Adapter;
+using Common.Contracts;
 using Common.Dtos;
 using Common.Enums;
-using Common.Adapter;
+using Common.Logging;
 using ConsoleServer.DataStore.DataStoreStrategyPicker;
 using ConsoleServer.Repository;
 using System;
 using System.Collections.Generic;
-using Common.Logging;
+using System.ServiceModel;
 
 namespace ConsoleServer.Services
 {
+    //Becasue its single it might lead to some thread unsafety because all the clients are using one instance of this service class
+
+    [ServiceBehavior(InstanceContextMode = InstanceContextMode.Single)]
     public class ObservatoryService : IObservatoryService
     {
         private readonly IRepository<ObservatoryDto> _repo;
         private readonly IStrategyPicker<ObservatoryDto> _picker;
 
+        public string Test() { return "Service is operational."; }
         public ObservatoryService()
         {
             try

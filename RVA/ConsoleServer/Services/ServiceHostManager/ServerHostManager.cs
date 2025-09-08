@@ -15,18 +15,16 @@ namespace ServerHost
     public class ServerHostManager : IDisposable
     {
         private ServiceHost _host;
-        private IRepository<ObservatoryDto> _repo;
-        private IStrategyPicker<ObservatoryDto> _picker = new StrategyPicker();
+        
         public void Start()
         {
             Console.WriteLine("=== Observatory Server ===");
 
-            var strategy = _picker.Choose();
-            _repo = new ObservatoryRepository(strategy);
 
-
-            _host = new ServiceHost(typeof(ObservatoryService));
+            var service = new ObservatoryService();
+            _host = new ServiceHost(service);
             _host.Open();
+
             Logger.ServerInfo("Service started successfully.");
             Console.WriteLine("Service running at:");
             foreach (var endpoint in _host.Description.Endpoints)

@@ -28,6 +28,8 @@ namespace Common.Contracts
 
         [OperationContract]
         void AddSatelliteObservation(SatelliteObservationDto observation, SatelliteDto satellite);
+        [OperationContract]
+        string Test();
     }
 
 }
