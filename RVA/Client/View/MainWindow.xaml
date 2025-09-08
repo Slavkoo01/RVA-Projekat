@@ -30,6 +30,9 @@
                                 <Button Content="Advance" 
                                         Command="{Binding DataContext.AdvanceStateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                         CommandParameter="{Binding Id}" Margin="2"/>
+                                <Button Content="Update"
+                                        Command="{Binding DataContext.UpdateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                        CommandParameter="{Binding}" Margin="2"/>
                                 <Button Content="Delete"
                                         Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                         CommandParameter="{Binding Id}" Margin="2"/>
