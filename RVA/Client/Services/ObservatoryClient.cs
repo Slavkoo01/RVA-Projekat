@@ -51,6 +51,29 @@ namespace Client.Services
             }
         }
 
+        public List<TelescopeDto> GetAllTelescopes()
+        {
+            try
+            {
+                var result = _proxy.GetAllTelescopes();
+                Logger.ClientInfo($"GetAllTelescopes called. Received {result.Count} telescopes.");
+                return result;
+            }
+            catch (Exception ex) { Logger.ClientError($"GetAllTelescopes failed: {ex.Message}"); throw; }
+        }
+
+        public List<LocationDto> GetAllLocations()
+        {
+            try
+            {
+                var result = _proxy.GetAllLocations();
+                Logger.ClientInfo($"GetAllLocations called. Received {result.Count} locations.");
+                return result;
+            }
+            catch (Exception ex) { Logger.ClientError($"GetAllLocations failed: {ex.Message}"); throw; }
+        }
+
+
         public List<ObservatoryDto> Search(string query)
         {
             try

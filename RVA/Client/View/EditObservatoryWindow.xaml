@@ -3,10 +3,16 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:Client.View"
+        xmlns:view="clr-namespace:Client.View"
+        xmlns:helpers="clr-namespace:Client.ViewModel.Helper"
         mc:Ignorable="d"
         Title="Edit Observatory" Height="480" Width="520" WindowStartupLocation="CenterOwner"
         ResizeMode="CanResizeWithGrip">
+
+    <Window.Resources>
+        <helpers:InverseBooleanConverter x:Key="InverseBooleanConverter"/>
+    </Window.Resources>
+
     <Grid Margin="16" Grid.IsSharedSizeScope="True">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -25,15 +31,17 @@
 
             <Label Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,12,6">Name:</Label>
             <TextBox Grid.Column="1" VerticalAlignment="Center" MinWidth="260"
-                     Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,6"/>
+                     Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,6"
+                     IsReadOnly="{Binding IsReadOnly}" />
 
             <Label Grid.Column="0" Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,12,6">Observed Object:</Label>
             <TextBox Grid.Column="1" Grid.Row="1" VerticalAlignment="Center" MinWidth="260"
-                     Text="{Binding ObservedObject, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,6"/>
-            
+                     Text="{Binding ObservedObject, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,6"
+                     IsReadOnly="{Binding IsReadOnly}" />
+
             <Label Grid.Column="0" Grid.Row="2" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,12,0">Observation Date:</Label>
             <DatePicker Grid.Column="1" Grid.Row="2" VerticalAlignment="Center"
-                        SelectedDate="{Binding ObservationDate, UpdateSourceTrigger=PropertyChanged}" />
+                        SelectedDate="{Binding ObservationDate, UpdateSourceTrigger=PropertyChanged}"/>
 
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
@@ -49,23 +57,13 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                </Grid.RowDefinitions>
-
-                <Label Grid.Row="0" Grid.Column="0" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,6">Type:</Label>
+                <Label Grid.Row="0" Grid.Column="0" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,6">Select:</Label>
                 <ComboBox Grid.Row="0" Grid.Column="1" VerticalAlignment="Center" MinWidth="200"
-                          ItemsSource="{Binding TelescopeTypes}" SelectedItem="{Binding TelescopeType}" Margin="0,0,0,6"/>
-
-                <Label Grid.Row="1" Grid.Column="0" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,6">Label:</Label>
-                <TextBox Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" MinWidth="200"
-                         Text="{Binding TelescopeLabel, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,6"/>
-
-                <Label Grid.Row="2" Grid.Column="0" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0">Precision:</Label>
-                <TextBox Grid.Row="2" Grid.Column="1" VerticalAlignment="Center" MinWidth="200"
-                         Text="{Binding TelescopePrecision, UpdateSourceTrigger=PropertyChanged}" />
+                      ItemsSource="{Binding AllTelescopes}" 
+                      DisplayMemberPath="Label"
+                      SelectedValuePath="TelescopeId"
+                      SelectedValue="{Binding TelescopeId, UpdateSourceTrigger=PropertyChanged}"
+                      IsEnabled="{Binding IsReadOnly, Converter={StaticResource InverseBooleanConverter}}"/>
             </Grid>
         </GroupBox>
 
@@ -76,18 +74,13 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                </Grid.RowDefinitions>
-
-                <Label Grid.Row="0" Grid.Column="0" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,6">Latitude:</Label>
-                <TextBox Grid.Row="0" Grid.Column="1" VerticalAlignment="Center" MinWidth="200"
-                         Text="{Binding Latitude, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,6"/>
-
-                <Label Grid.Row="1" Grid.Column="0" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0">Longitude:</Label>
-                <TextBox Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" MinWidth="200"
-                         Text="{Binding Longitude, UpdateSourceTrigger=PropertyChanged}" />
+                <Label Grid.Row="0" Grid.Column="0" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,6">Select:</Label>
+                <ComboBox Grid.Row="0" Grid.Column="1" VerticalAlignment="Center" MinWidth="200"
+                  ItemsSource="{Binding AllLocations}" 
+                  DisplayMemberPath="Display"
+                  SelectedValuePath="LocationId"
+                  SelectedValue="{Binding LocationId, UpdateSourceTrigger=PropertyChanged}"
+                  IsEnabled="{Binding IsReadOnly, Converter={StaticResource InverseBooleanConverter}}"/>
             </Grid>
         </GroupBox>
 
@@ -99,12 +92,17 @@
 
             <Label Grid.Column="0" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0">State:</Label>
             <ComboBox Grid.Column="1" VerticalAlignment="Center" MinWidth="200"
-                      ItemsSource="{Binding ObservatoryStates}" SelectedItem="{Binding State}" />
+                      ItemsSource="{Binding ObservatoryStates}" SelectedItem="{Binding State}"/>
         </Grid>
 
         <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Right">
+            <!-- OK uvek postoji -->
             <Button Width="90" Margin="6,0" IsDefault="True" Click="Ok_Click">OK</Button>
-            <Button Width="90" Margin="6,0" IsCancel="True" Click="Cancel_Click">Cancel</Button>
+
+            <!-- Cancel prikazan samo ako nije read-only (Invert param je prosleđen konverteru) -->
+            <Button Width="90" Margin="6,0" IsCancel="True" Click="Cancel_Click">
+                Cancel
+            </Button>
         </StackPanel>
     </Grid>
 </Window>

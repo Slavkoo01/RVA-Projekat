@@ -11,22 +11,40 @@ using System.ServiceModel;
 
 namespace ConsoleServer.Services
 {
-    //Becasue its single it might lead to some thread unsafety because all the clients are using one instance of this service class
-
+    // Because it's single it might lead to some thread unsafety because all the clients are using one instance of this service class
     [ServiceBehavior(InstanceContextMode = InstanceContextMode.Single)]
     public class ObservatoryService : IObservatoryService
     {
         private readonly IRepository<ObservatoryDto> _repo;
+        private readonly IRepository<TelescopeDto> _telescopeRepo;
+        private readonly IRepository<LocationDto> _locationRepo;
+
         private readonly IStrategyPicker<ObservatoryDto> _picker;
+        private readonly IStrategyPicker<TelescopeDto> _telescopePicker;
+        private readonly IStrategyPicker<LocationDto> _locationPicker;
 
         public string Test() { return "Service is operational."; }
+
         public ObservatoryService()
         {
             try
             {
-                _picker = new StrategyPicker();
-                var strategy = _picker.Choose();
-                _repo = new ObservatoryRepository(strategy);
+                //The order is importent
+                
+                // Telescope repo
+                _telescopePicker = new TelescopStrategyPicker();
+                var telStrategy = _telescopePicker.Choose();
+                _telescopeRepo = new TelescopRepository(telStrategy);
+
+                // Location repo
+                _locationPicker = new LocationStrategyPicker();
+                var locStrategy = _locationPicker.Choose();
+                _locationRepo = new LocationRepository(locStrategy);
+
+                // Observatory repo
+                _picker = new ObservatoryStrategyPicker();
+                var obsStrategy = _picker.Choose();
+                _repo = new ObservatoryRepository(obsStrategy);
 
                 Logger.ServerInfo("ObservatoryService initialized successfully.");
             }
@@ -61,8 +79,7 @@ namespace ConsoleServer.Services
 
                 var list = _repo.GetAll().FindAll(o =>
                     o.Name.ToLower().Contains(query) ||
-                    o.ObservedObject.ToLower().Contains(query) ||
-                    o.UtilizedTelescope.Label.ToLower().Contains(query));
+                    o.ObservedObject.ToLower().Contains(query));
 
                 if (list.Count == 0)
                 {
@@ -211,6 +228,37 @@ namespace ConsoleServer.Services
             catch (Exception ex)
             {
                 Logger.ServerError($"Error in AdvanceState({id}): {ex}");
+                throw;
+            }
+        }
+
+        // --- Correct implementations using the right repositories ---
+        public List<TelescopeDto> GetAllTelescopes()
+        {
+            try
+            {
+                var result = _telescopeRepo.GetAll();
+                Logger.ServerInfo($"GetAllTelescopes called. Returning {result.Count} telescopes.");
+                return result;
+            }
+            catch (Exception ex)
+            {
+                Logger.ServerError($"GetAllTelescopes failed: {ex}");
+                throw;
+            }
+        }
+
+        public List<LocationDto> GetAllLocations()
+        {
+            try
+            {
+                var result = _locationRepo.GetAll();
+                Logger.ServerInfo($"GetAllLocations called. Returning {result.Count} locations.");
+                return result;
+            }
+            catch (Exception ex)
+            {
+                Logger.ServerError($"GetAllLocations failed: {ex}");
                 throw;
             }
         }

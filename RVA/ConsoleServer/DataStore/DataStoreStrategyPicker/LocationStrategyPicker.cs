@@ -1,11 +1,12 @@
 ﻿using Common.Dtos;
+using ConsoleServer.DataStore.Mapper;
 using System;
 
 namespace ConsoleServer.DataStore.DataStoreStrategyPicker
 {
-    public class StrategyPicker : IStrategyPicker<ObservatoryDto>
+    public class LocationStrategyPicker : IStrategyPicker<LocationDto>
     {
-        public IDataStoreStrategy<ObservatoryDto> Choose()
+        public IDataStoreStrategy<LocationDto> Choose()
         {
             Console.WriteLine("Choose storage format:");
             Console.WriteLine("1 - XML");
@@ -17,16 +18,16 @@ namespace ConsoleServer.DataStore.DataStoreStrategyPicker
             switch (choice)
             {
                 case "1":
-                    return new XmlDataStore<ObservatoryDto>("observatories.xml");
+                    return new XmlDataStore<LocationDto>("location.xml");
 
                 case "2":
-                    return new JsonDataStore<ObservatoryDto>("observatories.json");
+                    return new JsonDataStore<LocationDto>("location.json");
 
                 case "3":
-                    return new CsvDataStore<ObservatoryDto>("observatories.csv", new ObservatoryCsvMapper());
+                    return new CsvDataStore<LocationDto>("location.csv", new LocationCsvMapper());
 
                 default:
-                    return new JsonDataStore<ObservatoryDto>("observatories.json");
+                    return new JsonDataStore<LocationDto>("location.json");
             }
         }
     }

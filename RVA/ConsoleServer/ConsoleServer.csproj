@@ -54,16 +54,23 @@
   <ItemGroup>
     <Compile Include="DataStore\CsvDataStore.cs" />
     <Compile Include="DataStore\DataStoreStrategyPicker\IStrategyPicker.cs" />
-    <Compile Include="DataStore\DataStoreStrategyPicker\StrategyPicker.cs" />
+    <Compile Include="DataStore\DataStoreStrategyPicker\LocationStrategyPicker.cs" />
+    <Compile Include="DataStore\DataStoreStrategyPicker\ObservatoryStrategyPicker.cs" />
+    <Compile Include="DataStore\DataStoreStrategyPicker\TelescopStrategyPicker.cs" />
     <Compile Include="DataStore\IDataStoreStrategy.cs" />
     <Compile Include="DataStore\JsonDataStore.cs" />
     <Compile Include="DataStore\Mapper\ICsvMapper.cs" />
+    <Compile Include="DataStore\Mapper\LocationCsvMapper.cs" />
     <Compile Include="DataStore\Mapper\ObservatoryCsvMapper.cs" />
+    <Compile Include="DataStore\Mapper\TelescopCsvMapper.cs" />
     <Compile Include="DataStore\XMLDataStore.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Repository\IRepository.cs" />
+    <Compile Include="Repository\LocationRepository.cs" />
     <Compile Include="Repository\ObservatoryRepository.cs" />
+    <Compile Include="Repository\TelescopRepository.cs" />
+    <Compile Include="Repository\Lists.cs" />
     <Compile Include="Services\ObservatoryService.cs" />
     <Compile Include="Services\ServiceHostManager\ServerHostManager.cs" />
   </ItemGroup>

@@ -1,6 +1,4 @@
-﻿using Client.Services;
-using Client.ViewModels;
-using System.Text;
+﻿using Client.ViewModels;
 using System.Windows;
 
 namespace Client.Views

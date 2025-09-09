@@ -1,13 +1,6 @@
-﻿using Common.Dtos;
-using ConsoleServer.DataStore;
-using ConsoleServer.Repository;
-using ConsoleServer.Services;
-using ConsoleServer.DataStore;
-using ConsoleServer.Repository;
+﻿using ConsoleServer.Services;
 using System;
 using System.ServiceModel;
-using ConsoleServer.DataStore.DataStoreStrategyPicker;
-using System.Data.SqlClient;
 using Common.Logging;
 
 namespace ServerHost

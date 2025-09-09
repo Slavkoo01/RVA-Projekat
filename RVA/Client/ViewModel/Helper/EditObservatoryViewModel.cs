@@ -8,12 +8,13 @@ namespace Client.ViewModel.Helper
     {
         private readonly ObservatoryDto _dto;
 
-        public EditObservatoryViewModel(ObservatoryDto dto)
+        public EditObservatoryViewModel(ObservatoryDto dto, bool isReadOnly = false)
         {
             _dto = dto ?? throw new ArgumentNullException(nameof(dto));
-            if (_dto.UtilizedTelescope == null) _dto.UtilizedTelescope = new TelescopeDto();
-            if (_dto.ObservatoryLocation == null) _dto.ObservatoryLocation = new LocationDto();
+            IsReadOnly = isReadOnly;
         }
+
+        public bool IsReadOnly { get; }
 
         public ObservatoryDto EditedObservatory => _dto;
 
@@ -57,82 +58,6 @@ namespace Client.ViewModel.Helper
             }
         }
 
-        public TelescopeType TelescopeType
-        {
-            get => _dto.UtilizedTelescope.Type;
-            set
-            {
-                if (_dto.UtilizedTelescope.Type != value)
-                {
-                    _dto.UtilizedTelescope.Type = value;
-                    OnPropertyChanged(nameof(TelescopeType));
-                }
-            }
-        }
-
-        public string TelescopeLabel
-        {
-            get => _dto.UtilizedTelescope.Label;
-            set
-            {
-                if (_dto.UtilizedTelescope.Label != value)
-                {
-                    _dto.UtilizedTelescope.Label = value;
-                    OnPropertyChanged(nameof(TelescopeLabel));
-                }
-            }
-        }
-
-        public string TelescopePrecision
-        {
-            get => _dto.UtilizedTelescope.Precision.ToString();
-            set
-            {
-                if (double.TryParse(value, out var dbl))
-                {
-                    if (Math.Abs(_dto.UtilizedTelescope.Precision - dbl) > double.Epsilon)
-                    {
-                        _dto.UtilizedTelescope.Precision = dbl;
-                        OnPropertyChanged(nameof(TelescopePrecision));
-                    }
-                }
-            }
-        }
-
-        public string Latitude
-        {
-            get => _dto.ObservatoryLocation?.Latitude.ToString();
-            set
-            {
-                if (double.TryParse(value, out var dbl))
-                {
-                    if (_dto.ObservatoryLocation == null) _dto.ObservatoryLocation = new LocationDto();
-                    if (Math.Abs(_dto.ObservatoryLocation.Latitude - dbl) > double.Epsilon)
-                    {
-                        _dto.ObservatoryLocation.Latitude = dbl;
-                        OnPropertyChanged(nameof(Latitude));
-                    }
-                }
-            }
-        }
-
-        public string Longitude
-        {
-            get => _dto.ObservatoryLocation?.Longitude.ToString();
-            set
-            {
-                if (double.TryParse(value, out var dbl))
-                {
-                    if (_dto.ObservatoryLocation == null) _dto.ObservatoryLocation = new LocationDto();
-                    if (Math.Abs(_dto.ObservatoryLocation.Longitude - dbl) > double.Epsilon)
-                    {
-                        _dto.ObservatoryLocation.Longitude = dbl;
-                        OnPropertyChanged(nameof(Longitude));
-                    }
-                }
-            }
-        }
-
         public ObservatoryState State
         {
             get => _dto.State;
@@ -146,11 +71,44 @@ namespace Client.ViewModel.Helper
             }
         }
 
-        // Helpers for ComboBoxes
+        // ---- New properties for Telescope and Location selection ----
+
+        public Guid TelescopeId
+        {
+            get => _dto.TelescopeId;
+            set
+            {
+                if (_dto.TelescopeId != value)
+                {
+                    _dto.TelescopeId = value;
+                    OnPropertyChanged(nameof(TelescopeId));
+                }
+            }
+        }
+
+        public Guid LocationId
+        {
+            get => _dto.LocationId;
+            set
+            {
+                if (_dto.LocationId != value)
+                {
+                    _dto.LocationId = value;
+                    OnPropertyChanged(nameof(LocationId));
+                }
+            }
+        }
+
+        // Collections for ComboBoxes (set externally from MainViewModel)
+        public IEnumerable<TelescopeDto> AllTelescopes { get; set; } = Enumerable.Empty<TelescopeDto>();
+        public IEnumerable<LocationDto> AllLocations { get; set; } = Enumerable.Empty<LocationDto>();
+
+        // For enum ComboBoxes
         public IEnumerable<TelescopeType> TelescopeTypes => Enum.GetValues(typeof(TelescopeType)).Cast<TelescopeType>();
         public IEnumerable<ObservatoryState> ObservatoryStates => Enum.GetValues(typeof(ObservatoryState)).Cast<ObservatoryState>();
 
         public event PropertyChangedEventHandler PropertyChanged;
-        protected void OnPropertyChanged(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+        protected void OnPropertyChanged(string name) =>
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
     }
 }

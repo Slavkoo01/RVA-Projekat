@@ -10,6 +10,8 @@ namespace Common.Contracts
     {
         [OperationContract]
         List<ObservatoryDto> GetAll();
+        [OperationContract] List<TelescopeDto> GetAllTelescopes();
+        [OperationContract] List<LocationDto> GetAllLocations();
 
         [OperationContract]
         List<ObservatoryDto> Search(string query);

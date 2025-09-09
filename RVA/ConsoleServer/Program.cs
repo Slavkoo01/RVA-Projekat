@@ -1,4 +1,6 @@
-﻿using ServerHost;
+﻿using ConsoleServer.Repository;
+using ConsoleServer.Services;
+using ServerHost;
 using System;
 
 namespace ConsoleServer
@@ -12,6 +14,9 @@ namespace ConsoleServer
             {
                 manager.Start();
                 Console.WriteLine("Press any button to close...");
+                Console.WriteLine(Lists.observatoryDtos);
+                Console.WriteLine(Lists.telescopeDtos);
+                Console.WriteLine(Lists.locationDtos);
                 Console.ReadLine();
                 manager.Stop();
 

@@ -16,9 +16,9 @@ namespace Common.Dtos
         [DataMember]
         public DateTime ObservationDate { get; set; }
         [DataMember]
-        public TelescopeDto UtilizedTelescope { get; set; }
+        public Guid TelescopeId { get; set; }
         [DataMember]
-        public LocationDto ObservatoryLocation { get; set; }
+        public Guid LocationId { get; set; }
         [DataMember]
         public ObservatoryState State { get; set; }
     }

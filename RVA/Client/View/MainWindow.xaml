@@ -15,27 +15,31 @@
 
         <!-- DataGrid -->
         <DataGrid ItemsSource="{Binding Observatories}" AutoGenerateColumns="False" Margin="5"
-                  IsReadOnly="True" SelectionMode="Single">
+          IsReadOnly="True" SelectionMode="Single">
             <DataGrid.Columns>
                 <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="Auto"/>
                 <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*"/>
                 <DataGridTextColumn Header="Object" Binding="{Binding ObservedObject}" Width="*"/>
-                <DataGridTextColumn Header="Date" Binding="{Binding ObservationDate}" Width="*"/>
-                <DataGridTextColumn Header="Telescope" Binding="{Binding UtilizedTelescope.Label}" Width="*"/>
+                <DataGridTextColumn Header="Date" Binding="{Binding ObservationDate, StringFormat={}{0:yyyy-MM-dd HH:mm}}" Width="*"/>
+                <DataGridTextColumn Header="Telescope" Binding="{Binding TelescopeLabel}" Width="*"/>
+                <DataGridTextColumn Header="Location" Binding="{Binding LocationDisplay}" Width="*"/>
                 <DataGridTextColumn Header="State" Binding="{Binding State}" Width="*"/>
                 <DataGridTemplateColumn Header="Actions">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <StackPanel Orientation="Horizontal">
-                                <Button Content="Advance" 
-                                        Command="{Binding DataContext.AdvanceStateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                        CommandParameter="{Binding Id}" Margin="2"/>
+                                <Button Content="Info"
+                                Command="{Binding DataContext.ViewDetailsCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                CommandParameter="{Binding}" Margin="2"/>
+                                <Button Content="Advance"
+                                Command="{Binding DataContext.AdvanceStateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                CommandParameter="{Binding Id}" Margin="2"/>
                                 <Button Content="Update"
-                                        Command="{Binding DataContext.UpdateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                        CommandParameter="{Binding}" Margin="2"/>
+                                Command="{Binding DataContext.UpdateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                CommandParameter="{Binding}" Margin="2"/>
                                 <Button Content="Delete"
-                                        Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                        CommandParameter="{Binding Id}" Margin="2"/>
+                                Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                CommandParameter="{Binding Id}" Margin="2"/>
                             </StackPanel>
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
