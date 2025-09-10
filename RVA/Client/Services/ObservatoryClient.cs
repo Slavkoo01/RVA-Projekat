@@ -1,6 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.ServiceModel;
+﻿using System.ServiceModel;
 using System.ServiceModel.Channels;
 using Common.Contracts;
 using Common.Dtos;
@@ -179,5 +177,51 @@ namespace Client.Services
                 _factory.Abort();
             }
         }
+
+        public TelescopeDto CreateTelescope(TelescopeDto dto)
+        {
+            try
+            {
+                var result = _proxy.CreateTelescope(dto);
+                Logger.ClientInfo($"CreateTelescope called. Created telescope with ID {result.TelescopeId}.");
+                return result;
+            }
+            catch (Exception ex)
+            {
+                Logger.ClientError($"CreateTelescope failed: {ex.Message}");
+                throw;
+            }
+        }
+
+        public LocationDto CreateLocation(LocationDto dto)
+        {
+            try
+            {
+                var result = _proxy.CreateLocation(dto);
+                Logger.ClientInfo($"CreateLocation called. Created location with ID {result.LocationId}.");
+                return result;
+            }
+            catch (Exception ex)
+            {
+                Logger.ClientError($"CreateLocation failed: {ex.Message}");
+                throw;
+            }
+        }
+
+        public ObservatoryDto CreateObservatory(ObservatoryDto dto)
+        {
+            try
+            {
+                var result = _proxy.CreateObservatory(dto);
+                Logger.ClientInfo($"CreateObservatory called. Created observatory with ID {result.Id}.");
+                return result;
+            }
+            catch (Exception ex)
+            {
+                Logger.ClientError($"CreateLocation failed: {ex.Message}");
+                throw;
+            }
+        }
+
     }
 }

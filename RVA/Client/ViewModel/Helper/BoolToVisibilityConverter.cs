@@ -6,16 +6,13 @@ namespace Client.ViewModel.Helper
 {
     public class BoolToVisibilityConverter : IValueConverter
     {
-        // optional parameter "Invert" (case-insensitive) will invert the boolean
+        public BoolToVisibilityConverter() { }
+
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
             var invert = parameter?.ToString()?.Equals("Invert", StringComparison.OrdinalIgnoreCase) == true;
-
-            var flag = false;
-            if (value is bool b) flag = b;
-
+            var flag = (value is bool b) && b;
             if (invert) flag = !flag;
-
             return flag ? Visibility.Visible : Visibility.Collapsed;
         }
 

@@ -32,6 +32,14 @@ namespace Common.Contracts
         void AddSatelliteObservation(SatelliteObservationDto observation, SatelliteDto satellite);
         [OperationContract]
         string Test();
+
+        [OperationContract]
+        TelescopeDto CreateTelescope(TelescopeDto dto);
+
+        [OperationContract]
+        LocationDto CreateLocation(LocationDto dto);
+        [OperationContract]
+        ObservatoryDto CreateObservatory(ObservatoryDto dto);
     }
 
 }

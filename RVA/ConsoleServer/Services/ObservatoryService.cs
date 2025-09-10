@@ -15,6 +15,7 @@ namespace ConsoleServer.Services
     [ServiceBehavior(InstanceContextMode = InstanceContextMode.Single)]
     public class ObservatoryService : IObservatoryService
     {
+        private readonly object _sync = new object();
         private readonly IRepository<ObservatoryDto> _repo;
         private readonly IRepository<TelescopeDto> _telescopeRepo;
         private readonly IRepository<LocationDto> _locationRepo;
@@ -262,5 +263,99 @@ namespace ConsoleServer.Services
                 throw;
             }
         }
+
+        public TelescopeDto CreateTelescope(TelescopeDto dto)
+        {
+            try
+            {
+                if (dto == null) throw new ArgumentNullException(nameof(dto));
+
+                lock (_sync)
+                {
+                    if (dto.TelescopeId == Guid.Empty) dto.TelescopeId = Guid.NewGuid();
+
+                    // optionally ensure required fields
+                    if (string.IsNullOrWhiteSpace(dto.Label)) dto.Label = $"Telescope-{dto.TelescopeId}";
+
+                    _telescopeRepo.Add(dto);
+                    _telescopeRepo.Save();
+                }
+
+                Logger.ServerInfo($"CreateTelescope: created telescope {dto.TelescopeId} ('{dto.Label}').");
+                return dto;
+            }
+            catch (Exception ex)
+            {
+                Logger.ServerError($"CreateTelescope failed: {ex}");
+                throw;
+            }
+        }
+
+        public LocationDto CreateLocation(LocationDto dto)
+        {
+            try
+            {
+                if (dto == null) throw new ArgumentNullException(nameof(dto));
+
+                lock (_sync)
+                {
+                    if (dto.LocationId == Guid.Empty) dto.LocationId = Guid.NewGuid();
+
+                    if (dto.Observatories == null) dto.Observatories = new List<Guid>();
+
+                    _locationRepo.Add(dto);
+                    _locationRepo.Save();
+                }
+
+                Logger.ServerInfo($"CreateLocation: created location {dto.LocationId} (coords {dto.Latitude:F4}, {dto.Longitude:F4}).");
+                return dto;
+            }
+            catch (Exception ex)
+            {
+                Logger.ServerError($"CreateLocation failed: {ex}");
+                throw;
+            }
+        }
+
+        public ObservatoryDto CreateObservatory(ObservatoryDto dto)
+        {
+            try
+            {
+                if (dto == null) throw new ArgumentNullException(nameof(dto));
+
+                lock (_sync)
+                {
+                    if (dto.Id == Guid.Empty) dto.Id = Guid.NewGuid();
+
+                    // Ensure referenced telescope/location exist - log warning if not
+                    var telExists = _telescopeRepo.GetById(dto.TelescopeId) != null;
+                    var locExists = _locationRepo.GetById(dto.LocationId) != null;
+
+                    if (!telExists)
+                    {
+                        Logger.ServerWarn($"CreateObservatory: referenced TelescopeId {dto.TelescopeId} not found. Observatory will still be created.");
+                    }
+
+                    if (!locExists)
+                    {
+                        Logger.ServerWarn($"CreateObservatory: referenced LocationId {dto.LocationId} not found. Observatory will still be created.");
+                    }
+
+                    // set sensible defaults if needed
+                    if (dto.ObservationDate == DateTime.MinValue) dto.ObservationDate = DateTime.Now;
+                    _repo.Add(dto);
+                    _repo.Save();
+                }
+
+                Logger.ServerInfo($"CreateObservatory: created observatory {dto.Id} ('{dto.Name}').");
+                return dto;
+            }
+            catch (Exception ex)
+            {
+                Logger.ServerError($"CreateObservatory failed: {ex}");
+                throw;
+            }
+        }
+
     }
 }

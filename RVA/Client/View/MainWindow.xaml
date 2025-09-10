@@ -11,6 +11,7 @@
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="5">
             <Button Content="Refresh" Command="{Binding RefreshCommand}" Margin="5"/>
             <Button Content="Add Dummy" Command="{Binding AddCommand}" Margin="5"/>
+            <Button Content="Add Observatory" Command="{Binding AddNewCommand}" Margin="5"/>
         </StackPanel>
 
         <!-- DataGrid -->

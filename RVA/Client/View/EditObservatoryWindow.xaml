@@ -6,103 +6,195 @@
         xmlns:view="clr-namespace:Client.View"
         xmlns:helpers="clr-namespace:Client.ViewModel.Helper"
         mc:Ignorable="d"
-        Title="Edit Observatory" Height="480" Width="520" WindowStartupLocation="CenterOwner"
+        SizeToContent="WidthAndHeight"
+        Title="{Binding WindowTitle}" WindowStartupLocation="CenterOwner"
         ResizeMode="CanResizeWithGrip">
 
     <Window.Resources>
         <helpers:InverseBooleanConverter x:Key="InverseBooleanConverter"/>
+        <helpers:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter"/>
+        <Style x:Key="LabelRight" TargetType="Label">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+            <Setter Property="Margin" Value="0,0,12,6"/>
+        </Style>
     </Window.Resources>
 
     <Grid Margin="16" Grid.IsSharedSizeScope="True">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
+            <!-- Header / basic fields -->
             <RowDefinition Height="Auto"/>
+            <!-- Tel & Loc side-by-side -->
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
+            <!-- State -->
             <RowDefinition Height="16"/>
             <RowDefinition Height="Auto"/>
+            <!-- Buttons -->
         </Grid.RowDefinitions>
 
-        <Grid Grid.Row="0" Margin="0,0,0,8">
+        <!-- ===== Basic fields (Name, ObservedObject, Date) ===== -->
+        <Border Grid.Row="0" Padding="10" CornerRadius="6" BorderBrush="#DDD" BorderThickness="1" Background="#FAFAFA" Margin="0,0,0,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="LabelColumn"/>
+                    <ColumnDefinition Width="2*" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="LabelColumn"/>
+                    <ColumnDefinition Width="2*" />
+                </Grid.ColumnDefinitions>
+
+                <Label Grid.Column="0" Content="Name:" Style="{StaticResource LabelRight}"/>
+                <TextBox Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" MinWidth="260" IsReadOnly="{Binding IsReadOnly}" Margin="0,0,12,6"/>
+
+                <Label Grid.Column="2" Content="Observed object:" Style="{StaticResource LabelRight}"/>
+                <TextBox Grid.Column="3" Text="{Binding ObservedObject, UpdateSourceTrigger=PropertyChanged}" MinWidth="260" IsReadOnly="{Binding IsReadOnly}" Margin="0,0,0,6"/>
+
+                <Label Grid.Column="0" Grid.Row="1" Content="Observation date:" Style="{StaticResource LabelRight}"/>
+                <DatePicker Grid.Column="1" Grid.Row="1" SelectedDate="{Binding ObservationDate, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,12,0"/>
+
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+            </Grid>
+        </Border>
+
+        <!-- ===== Telescope & Location side-by-side ===== -->
+        <Grid Grid.Row="1" Margin="0,0,0,12">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" SharedSizeGroup="LabelColumn"/>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="16"/>
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <Label Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,12,6">Name:</Label>
-            <TextBox Grid.Column="1" VerticalAlignment="Center" MinWidth="260"
-                     Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,6"
-                     IsReadOnly="{Binding IsReadOnly}" />
+            <!-- Telescope group -->
+            <GroupBox Grid.Column="0" Header="Telescope" Padding="10">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <!-- selector -->
+                        <RowDefinition Height="Auto"/>
+                        <!-- radio -->
+                        <RowDefinition Height="Auto"/>
+                        <!-- create new -->
+                        <RowDefinition Height="Auto"/>
+                        <!-- info mode -->
+                    </Grid.RowDefinitions>
 
-            <Label Grid.Column="0" Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,12,6">Observed Object:</Label>
-            <TextBox Grid.Column="1" Grid.Row="1" VerticalAlignment="Center" MinWidth="260"
-                     Text="{Binding ObservedObject, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,6"
-                     IsReadOnly="{Binding IsReadOnly}" />
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="LabelColumn"/>
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
 
-            <Label Grid.Column="0" Grid.Row="2" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,12,0">Observation Date:</Label>
-            <DatePicker Grid.Column="1" Grid.Row="2" VerticalAlignment="Center"
-                        SelectedDate="{Binding ObservationDate, UpdateSourceTrigger=PropertyChanged}"/>
+                    <Label Grid.Row="0" Grid.Column="0" Content="Selected:" Style="{StaticResource LabelRight}"/>
+                    <ComboBox Grid.Row="0" Grid.Column="1" MinWidth="220"
+                              ItemsSource="{Binding AllTelescopes}"
+                              DisplayMemberPath="Label"
+                              SelectedValuePath="TelescopeId"
+                              SelectedValue="{Binding TelescopeId, UpdateSourceTrigger=PropertyChanged}"
+                              IsEnabled="{Binding IsReadOnly, Converter={StaticResource InverseBooleanConverter}}"/>
 
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-            </Grid.RowDefinitions>
+                    <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,8,0,0"
+                                Visibility="{Binding IsReadOnly, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}">
+                        <RadioButton Content="Use existing" GroupName="TelescopeChoice"
+                                     IsChecked="{Binding UseExistingTelescope}" Margin="0,0,12,0"/>
+                        <RadioButton Content="Create new" GroupName="TelescopeChoice"
+                                     IsChecked="{Binding UseExistingTelescope, Converter={StaticResource InverseBooleanConverter}}"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Vertical" Margin="0,8,0,0"
+                        Visibility="{Binding UseExistingTelescope, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}">
+                        <Label Content="Label:"/>
+                        <TextBox Text="{Binding NewTelescopeLabel, UpdateSourceTrigger=PropertyChanged}" MinWidth="220" Margin="0,0,0,6"/>
+
+                        <Label Content="Type:"/>
+                        <ComboBox ItemsSource="{Binding TelescopeTypes}" SelectedItem="{Binding NewTelescopeType}" MinWidth="220" Margin="0,0,0,6"/>
+
+                        <Label Content="Precision:"/>
+                        <TextBox Text="{Binding NewTelescopePrecision, UpdateSourceTrigger=PropertyChanged}" MinWidth="220"/>
+                    </StackPanel>
+
+                    <!-- Info-only mode -->
+                    <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Vertical" Margin="0,8,0,0"
+                        Visibility="{Binding IsReadOnly, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <Label Content="Type:"/>
+                        <TextBox Text="{Binding SelectedTelescope.Type}" IsReadOnly="True" IsEnabled="False" MinWidth="220" Margin="0,0,0,6"/>
+                        <Label Content="Precision:"/>
+                        <TextBox Text="{Binding SelectedTelescope.Precision}" IsReadOnly="True" IsEnabled="False" MinWidth="220"/>
+                    </StackPanel>
+                </Grid>
+            </GroupBox>
+
+            <!-- spacer -->
+            <Border Grid.Column="1"/>
+
+            <!-- Location group -->
+            <GroupBox Grid.Column="2" Header="Location" Padding="10">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="LabelColumn"/>
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Label Grid.Row="0" Grid.Column="0" Content="Selected:" Style="{StaticResource LabelRight}"/>
+                    <ComboBox Grid.Row="0" Grid.Column="1" MinWidth="220"
+                              ItemsSource="{Binding AllLocations}"
+                              DisplayMemberPath="Display"
+                              SelectedValuePath="LocationId"
+                              SelectedValue="{Binding LocationId, UpdateSourceTrigger=PropertyChanged}"
+                              IsEnabled="{Binding IsReadOnly, Converter={StaticResource InverseBooleanConverter}}"/>
+
+                    <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,8,0,0"
+                                Visibility="{Binding IsReadOnly, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}">
+                        <RadioButton Content="Use existing" GroupName="LocationChoice"
+                                     IsChecked="{Binding UseExistingLocation}" Margin="0,0,12,0"/>
+                        <RadioButton Content="Create new" GroupName="LocationChoice"
+                                     IsChecked="{Binding UseExistingLocation, Converter={StaticResource InverseBooleanConverter}}"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Vertical" Margin="0,8,0,0"
+                                Visibility="{Binding UseExistingLocation, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}">
+                        <Label Content="Latitude:"/>
+                        <TextBox Text="{Binding NewLocationLatitude, UpdateSourceTrigger=PropertyChanged}" MinWidth="220" Margin="0,0,0,6"/>
+                        <Label Content="Longitude:"/>
+                        <TextBox Text="{Binding NewLocationLongitude, UpdateSourceTrigger=PropertyChanged}" MinWidth="220"/>
+                    </StackPanel>
+
+                    <!-- Info-only mode -->
+                    <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Vertical" Margin="0,8,0,0"
+                        Visibility="{Binding IsReadOnly, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <Label Content="Latitude:"/>
+                        <TextBox Text="{Binding SelectedLocation.Latitude}" IsReadOnly="True" IsEnabled="False" MinWidth="220" Margin="0,0,0,6"/>
+                        <Label Content="Longitude:"/>
+                        <TextBox Text="{Binding SelectedLocation.Longitude}" IsReadOnly="True" IsEnabled="False" MinWidth="220"/>
+                    </StackPanel>
+                </Grid>
+            </GroupBox>
         </Grid>
 
-        <GroupBox Grid.Row="1" Header="Telescope" Margin="0,0,0,8" Padding="8">
+        <!-- ===== State ===== -->
+        <Border Grid.Row="2" Padding="8" CornerRadius="6" BorderBrush="#EEE" BorderThickness="1" Background="#FFF">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" SharedSizeGroup="LabelColumn"/>
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
-                <Label Grid.Row="0" Grid.Column="0" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,6">Select:</Label>
-                <ComboBox Grid.Row="0" Grid.Column="1" VerticalAlignment="Center" MinWidth="200"
-                      ItemsSource="{Binding AllTelescopes}" 
-                      DisplayMemberPath="Label"
-                      SelectedValuePath="TelescopeId"
-                      SelectedValue="{Binding TelescopeId, UpdateSourceTrigger=PropertyChanged}"
-                      IsEnabled="{Binding IsReadOnly, Converter={StaticResource InverseBooleanConverter}}"/>
+                <Label Grid.Column="0" Content="State:" Style="{StaticResource LabelRight}"/>
+                <ComboBox Grid.Column="1" ItemsSource="{Binding ObservatoryStates}" SelectedItem="{Binding State}" MinWidth="220"/>
             </Grid>
-        </GroupBox>
+        </Border>
 
-        <GroupBox Grid.Row="2" Header="Location" Margin="0,0,0,8" Padding="8">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" SharedSizeGroup="LabelColumn"/>
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-
-                <Label Grid.Row="0" Grid.Column="0" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,6">Select:</Label>
-                <ComboBox Grid.Row="0" Grid.Column="1" VerticalAlignment="Center" MinWidth="200"
-                  ItemsSource="{Binding AllLocations}" 
-                  DisplayMemberPath="Display"
-                  SelectedValuePath="LocationId"
-                  SelectedValue="{Binding LocationId, UpdateSourceTrigger=PropertyChanged}"
-                  IsEnabled="{Binding IsReadOnly, Converter={StaticResource InverseBooleanConverter}}"/>
-            </Grid>
-        </GroupBox>
-
-        <Grid Grid.Row="3" Margin="0,0,0,4">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" SharedSizeGroup="LabelColumn"/>
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-
-            <Label Grid.Column="0" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0">State:</Label>
-            <ComboBox Grid.Column="1" VerticalAlignment="Center" MinWidth="200"
-                      ItemsSource="{Binding ObservatoryStates}" SelectedItem="{Binding State}"/>
-        </Grid>
-
-        <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Right">
-            <!-- OK uvek postoji -->
-            <Button Width="90" Margin="6,0" IsDefault="True" Click="Ok_Click">OK</Button>
-
-            <!-- Cancel prikazan samo ako nije read-only (Invert param je prosleđen konverteru) -->
-            <Button Width="90" Margin="6,0" IsCancel="True" Click="Cancel_Click">
-                Cancel
-            </Button>
+        <!-- ===== Buttons ===== -->
+        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Width="90" Margin="8,0" IsDefault="True" Click="Ok_Click">OK</Button>
+            <Button Width="90" Margin="8,0" IsCancel="True" Click="Cancel_Click">Cancel</Button>
         </StackPanel>
     </Grid>
 </Window>

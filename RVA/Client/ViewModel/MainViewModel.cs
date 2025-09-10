@@ -3,6 +3,7 @@ using Client.Services;
 using Client.View;
 using Client.ViewModel.Helper;
 using Common.Dtos;
+using Common.Enums;
 using System.Collections.ObjectModel;
 using System.Windows;
 
@@ -18,11 +19,13 @@ namespace Client.ViewModels
         public List<LocationDto> Locations { get; private set; }
 
         public RelayCommand RefreshCommand { get; }
+        public RelayCommand AddNewCommand { get; }
         public RelayCommand ViewDetailsCommand { get; }
         public RelayCommand UpdateCommand { get; }
         public RelayCommand DeleteCommand { get; }
         public RelayCommand AdvanceStateCommand { get; }
         public RelayCommand SearchCommand { get; }
+
 
         // cached lookup maps filled on LoadObservatories (or Refresh)
         private Dictionary<Guid, string> _telById = new Dictionary<Guid, string>();
@@ -36,6 +39,7 @@ namespace Client.ViewModels
             Observatories = new ObservableCollection<ObservatoryViewModel>();
 
             RefreshCommand = new RelayCommand(_ => LoadObservatories());
+            AddNewCommand = new RelayCommand(_ => AddNewObservatory());
             ViewDetailsCommand = new RelayCommand(vm => ViewDetails((ObservatoryViewModel)vm));
             UpdateCommand = new RelayCommand(vm => UpdateObservatory((ObservatoryViewModel)vm));
             DeleteCommand = new RelayCommand(id => DeleteObservatory((Guid)id));
@@ -78,6 +82,129 @@ namespace Client.ViewModels
             };
             return vm;
         }
+
+        private void AddNewObservatory()
+        {
+            // napravi "prazan" DTO
+            var dto = new ObservatoryDto
+            {
+                Id = Guid.NewGuid(),
+                Name = string.Empty,
+                ObservedObject = string.Empty,
+                ObservationDate = DateTime.Now,
+                TelescopeId = Telescopes.FirstOrDefault()?.TelescopeId ?? Guid.Empty,
+                LocationId = Locations.FirstOrDefault()?.LocationId ?? Guid.Empty,
+                State = ObservatoryState.INACTIVE
+            };
+
+            var editVm = new EditObservatoryViewModel(dto)
+            {
+                AllTelescopes = Telescopes,
+                AllLocations = Locations,
+                UseExistingTelescope = Telescopes.Any(),
+                UseExistingLocation = Locations.Any()
+            };
+
+            var win = new EditObservatoryWindow
+            {
+                Owner = Application.Current.MainWindow,
+                DataContext = editVm
+            };
+
+            var result = win.ShowDialog();
+            if (result != true) return;
+
+            var edited = editVm.EditedObservatory;
+
+            try
+            {
+                // Ako su korisnik kreirao nove zavisne entitete, kreiraj ih na serveru (ili lokalu)
+                if (!editVm.UseExistingTelescope)
+                {
+                    // parse precision safely
+                    double prec = 0.0;
+                    if (!double.TryParse(editVm.NewTelescopePrecision,
+                                         System.Globalization.NumberStyles.Float | System.Globalization.NumberStyles.AllowThousands,
+                                         System.Globalization.CultureInfo.InvariantCulture,
+                                         out prec))
+                    {
+                        prec = 0.0; // ili neki drugi default
+                    }
+
+                    var newTel = new TelescopeDto
+                    {
+                        TelescopeId = Guid.NewGuid(),
+                        Label = editVm.NewTelescopeLabel,
+                        Type = editVm.NewTelescopeType,
+                        Precision = prec   // <--- postavljeno
+                    };
+
+                    TelescopeDto createdTel = null;
+                    try
+                    {
+                        createdTel = _client.CreateTelescope(newTel);
+                    }
+                    catch
+                    {
+                        // fallback: dodaj lokalno
+                        Telescopes.Add(newTel);
+                        createdTel = newTel;
+                    }
+
+                    edited.TelescopeId = createdTel.TelescopeId;
+                }
+
+                if (!editVm.UseExistingLocation)
+                {
+                    double lat = 0, lng = 0;
+                    double.TryParse(editVm.NewLocationLatitude, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out lat);
+                    double.TryParse(editVm.NewLocationLongitude, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out lng);
+
+                    var newLoc = new LocationDto
+                    {
+                        LocationId = Guid.NewGuid(),
+                        Observatories = new List<Guid>(),
+                        Latitude = lat,
+                        Longitude = lng
+                    };
+
+                    LocationDto createdLoc = null;
+                    try
+                    {
+                        createdLoc = _client.CreateLocation(newLoc);
+                    }
+                    catch
+                    {
+                        Locations.Add(newLoc);
+                        createdLoc = newLoc;
+                    }
+
+                    edited.LocationId = createdLoc.LocationId;
+                }
+
+                // sada kreiraj sam observatory
+                ObservatoryDto createdObs = null;
+                try
+                {
+                    createdObs = _client.CreateObservatory(edited);
+                }
+                catch
+                {
+                    // fallback: ne postoji server create -> osveži lokalno
+                    LoadObservatories();
+                    return;
+                }
+
+                // osveži prikaz: insert novi element
+                RefreshLookupsIfNeeded(createdObs);
+                Observatories.Add(MapToViewModel(createdObs));
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Create failed: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
 
         private void ViewDetails(ObservatoryViewModel vm)
         {
