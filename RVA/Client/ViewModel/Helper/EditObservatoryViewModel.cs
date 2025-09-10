@@ -1,29 +1,32 @@
 ﻿using Common.Dtos;
 using Common.Enums;
-using System;
-using System.Collections.Generic;
+using System.Collections;
+using System.Collections.Concurrent;
 using System.ComponentModel;
-using System.Linq;
+using System.Globalization;
 
 namespace Client.ViewModel.Helper
 {
-    public class EditObservatoryViewModel : INotifyPropertyChanged
+    public class EditObservatoryViewModel : INotifyPropertyChanged, INotifyDataErrorInfo
     {
         private readonly ObservatoryDto _dto;
 
-        public EditObservatoryViewModel(ObservatoryDto dto, bool isReadOnly = false)
+        public EditObservatoryViewModel(ObservatoryDto dto, string mode = "Edit", bool isReadOnly = false)
         {
             _dto = dto ?? throw new ArgumentNullException(nameof(dto));
+            Mode = mode;
             IsReadOnly = isReadOnly;
         }
 
+        public string Mode { get; }
+        public string WindowTitle =>
+            Mode == "Info" ? "Observatory - Info" :
+            Mode == "Create" ? "Create new Observatory" :
+            Mode == "Edit" ? "Edit Observatory" : "Observatory";
+
         public bool IsReadOnly { get; }
 
-        public TelescopeDto? SelectedTelescope =>
-            AllTelescopes.FirstOrDefault(t => t.TelescopeId == TelescopeId);
-
-        public LocationDto? SelectedLocation =>
-            AllLocations.FirstOrDefault(l => l.LocationId == LocationId);
+        public Action<ObservatoryDto> OnSaved { get; set; }
 
         public ObservatoryDto EditedObservatory => _dto;
 
@@ -36,6 +39,7 @@ namespace Client.ViewModel.Helper
                 {
                     _dto.Name = value;
                     OnPropertyChanged(nameof(Name));
+                    ValidateProperty(nameof(Name));
                 }
             }
         }
@@ -49,6 +53,7 @@ namespace Client.ViewModel.Helper
                 {
                     _dto.ObservedObject = value;
                     OnPropertyChanged(nameof(ObservedObject));
+                    ValidateProperty(nameof(ObservedObject));
                 }
             }
         }
@@ -63,6 +68,7 @@ namespace Client.ViewModel.Helper
                 {
                     _dto.ObservationDate = newVal;
                     OnPropertyChanged(nameof(ObservationDate));
+                    ValidateProperty(nameof(ObservationDate));
                 }
             }
         }
@@ -76,11 +82,10 @@ namespace Client.ViewModel.Helper
                 {
                     _dto.State = value;
                     OnPropertyChanged(nameof(State));
+                    ValidateProperty(nameof(State));
                 }
             }
         }
-
-        // ---- New properties for Telescope and Location selection ----
 
         public Guid TelescopeId
         {
@@ -91,6 +96,8 @@ namespace Client.ViewModel.Helper
                 {
                     _dto.TelescopeId = value;
                     OnPropertyChanged(nameof(TelescopeId));
+                    ValidateProperty(nameof(TelescopeId));
+                    OnPropertyChanged(nameof(SelectedTelescope));
                 }
             }
         }
@@ -104,22 +111,26 @@ namespace Client.ViewModel.Helper
                 {
                     _dto.LocationId = value;
                     OnPropertyChanged(nameof(LocationId));
+                    ValidateProperty(nameof(LocationId));
+                    OnPropertyChanged(nameof(SelectedLocation));
                 }
             }
         }
 
-        // Collections for ComboBoxes (set externally from MainViewModel)
         private IEnumerable<TelescopeDto> _allTelescopes = Enumerable.Empty<TelescopeDto>();
         public IEnumerable<TelescopeDto> AllTelescopes
         {
             get => _allTelescopes;
             set
             {
-                if (_allTelescopes != value)
-                {
-                    _allTelescopes = value ?? Enumerable.Empty<TelescopeDto>();
-                    OnPropertyChanged(nameof(AllTelescopes));
-                }
+                _allTelescopes = value ?? Enumerable.Empty<TelescopeDto>();
+                OnPropertyChanged(nameof(AllTelescopes));
+                OnPropertyChanged(nameof(SelectedTelescope));
+
+                ValidateProperty(nameof(TelescopeId));
+                ValidateProperty(nameof(UseExistingTelescope));
+                ValidateProperty(nameof(NewTelescopeLabel));
+                ValidateProperty(nameof(NewTelescopePrecision));
             }
         }
 
@@ -129,19 +140,19 @@ namespace Client.ViewModel.Helper
             get => _allLocations;
             set
             {
-                if (_allLocations != value)
-                {
-                    _allLocations = value ?? Enumerable.Empty<LocationDto>();
-                    OnPropertyChanged(nameof(AllLocations));
-                }
+                _allLocations = value ?? Enumerable.Empty<LocationDto>();
+                OnPropertyChanged(nameof(AllLocations));
+                OnPropertyChanged(nameof(SelectedLocation));
+
+                ValidateProperty(nameof(LocationId));
+                ValidateProperty(nameof(UseExistingLocation));
+                ValidateProperty(nameof(NewLocationLatitude));
+                ValidateProperty(nameof(NewLocationLongitude));
             }
         }
 
-        // For enum ComboBoxes
         public IEnumerable<TelescopeType> TelescopeTypes => Enum.GetValues(typeof(TelescopeType)).Cast<TelescopeType>();
         public IEnumerable<ObservatoryState> ObservatoryStates => Enum.GetValues(typeof(ObservatoryState)).Cast<ObservatoryState>();
-
-        // ---- Create-new fields & bindings ----
 
         private bool _useExistingTelescope = true;
         public bool UseExistingTelescope
@@ -153,6 +164,9 @@ namespace Client.ViewModel.Helper
                 {
                     _useExistingTelescope = value;
                     OnPropertyChanged(nameof(UseExistingTelescope));
+                    ValidateProperty(nameof(TelescopeId));
+                    ValidateProperty(nameof(NewTelescopeLabel));
+                    ValidateProperty(nameof(NewTelescopePrecision));
                 }
             }
         }
@@ -167,6 +181,9 @@ namespace Client.ViewModel.Helper
                 {
                     _newTelescopeLabel = value;
                     OnPropertyChanged(nameof(NewTelescopeLabel));
+                    ValidateProperty(nameof(NewTelescopeLabel));
+                    ValidateProperty(nameof(UseExistingTelescope));
+                    ValidateProperty(nameof(TelescopeId));
                 }
             }
         }
@@ -185,7 +202,6 @@ namespace Client.ViewModel.Helper
             }
         }
 
-        // New precision string (bound to TextBox). Parsed by caller when creating DTO.
         private string _newTelescopePrecision = "0.0";
         public string NewTelescopePrecision
         {
@@ -196,6 +212,9 @@ namespace Client.ViewModel.Helper
                 {
                     _newTelescopePrecision = value;
                     OnPropertyChanged(nameof(NewTelescopePrecision));
+                    ValidateProperty(nameof(NewTelescopePrecision));
+                    ValidateProperty(nameof(UseExistingTelescope));
+                    ValidateProperty(nameof(TelescopeId));
                 }
             }
         }
@@ -210,6 +229,9 @@ namespace Client.ViewModel.Helper
                 {
                     _useExistingLocation = value;
                     OnPropertyChanged(nameof(UseExistingLocation));
+                    ValidateProperty(nameof(LocationId));
+                    ValidateProperty(nameof(NewLocationLatitude));
+                    ValidateProperty(nameof(NewLocationLongitude));
                 }
             }
         }
@@ -238,6 +260,9 @@ namespace Client.ViewModel.Helper
                 {
                     _newLocationLatitude = value;
                     OnPropertyChanged(nameof(NewLocationLatitude));
+                    ValidateProperty(nameof(NewLocationLatitude));
+                    ValidateProperty(nameof(UseExistingLocation));
+                    ValidateProperty(nameof(LocationId));
                 }
             }
         }
@@ -252,29 +277,217 @@ namespace Client.ViewModel.Helper
                 {
                     _newLocationLongitude = value;
                     OnPropertyChanged(nameof(NewLocationLongitude));
+                    ValidateProperty(nameof(NewLocationLongitude));
+                    ValidateProperty(nameof(UseExistingLocation));
+                    ValidateProperty(nameof(LocationId));
                 }
             }
         }
 
+        // convenience selected objects
+        public TelescopeDto SelectedTelescope => AllTelescopes.FirstOrDefault(t => t.TelescopeId == TelescopeId);
+        public LocationDto SelectedLocation => AllLocations.FirstOrDefault(l => l.LocationId == LocationId);
+
+        // -------------------------
+        // INotifyDataErrorInfo implementation
+        // -------------------------
+        private readonly ConcurrentDictionary<string, List<string>> _errors = new ConcurrentDictionary<string, List<string>>();
+
+        public bool HasErrors => _errors.Any(kvp => kvp.Value?.Count > 0);
+
+        public event EventHandler<DataErrorsChangedEventArgs> ErrorsChanged;
+
+        protected void RaiseErrorsChanged(string propertyName)
+        {
+            ErrorsChanged?.Invoke(this, new DataErrorsChangedEventArgs(propertyName));
+            OnPropertyChanged(nameof(HasErrors));
+        }
+
+        public IEnumerable GetErrors(string propertyName)
+        {
+            if (string.IsNullOrEmpty(propertyName))
+                return _errors.SelectMany(kvp => kvp.Value).ToList();
+
+            if (_errors.TryGetValue(propertyName, out var list))
+                return list;
+            return null;
+        }
+
+        // Validate single property
+        public void ValidateProperty(string propertyName)
+        {
+            if (string.IsNullOrEmpty(propertyName)) return;
+
+            // remove previous errors for this specific key
+            _errors.TryRemove(propertyName, out _);
+
+            var errors = new List<string>();
+
+            switch (propertyName)
+            {
+                case nameof(Name):
+                    if (string.IsNullOrWhiteSpace(Name)) errors.Add("Name is required.");
+                    break;
+
+                case nameof(ObservedObject):
+                    if (string.IsNullOrWhiteSpace(ObservedObject)) errors.Add("Observed object is required.");
+                    break;
+
+                case nameof(ObservationDate):
+                    if (ObservationDate == null || ObservationDate == DateTime.MinValue)
+                        errors.Add("Observation date must be set.");
+                    break;
+
+                case nameof(TelescopeId):
+                    // If using existing telescope -> ensure TelescopeId set
+                    if (UseExistingTelescope)
+                    {
+                        if (TelescopeId == Guid.Empty)
+                            errors.Add("Select an existing telescope.");
+                    }
+                    break;
+
+                case nameof(UseExistingTelescope):
+                    // If we are in "create new" mode there are no errors here; otherwise ensure existing id present
+                    if (UseExistingTelescope)
+                    {
+                        if (TelescopeId == Guid.Empty)
+                            errors.Add("Select an existing telescope.");
+                    }
+                    else
+                    {
+                        // in create-new mode we require label + precision; attach errors to the specific properties below too
+                        if (string.IsNullOrWhiteSpace(NewTelescopeLabel))
+                            errors.Add("New telescope label is required.");
+                        if (!double.TryParse(NewTelescopePrecision, NumberStyles.Float, CultureInfo.InvariantCulture, out var p))
+                            errors.Add("Precision must be a number.");
+                        else if (p < 0)
+                            errors.Add("Precision must be non-negative.");
+                    }
+                    break;
+
+                case nameof(NewTelescopeLabel):
+                    if (!UseExistingTelescope)
+                    {
+                        if (string.IsNullOrWhiteSpace(NewTelescopeLabel))
+                            errors.Add("New telescope label is required.");
+                    }
+                    break;
+
+                case nameof(NewTelescopePrecision):
+                    if (!UseExistingTelescope)
+                    {
+                        if (!double.TryParse(NewTelescopePrecision, NumberStyles.Float, CultureInfo.InvariantCulture, out var p))
+                            errors.Add("Precision must be a number.");
+                        else if (p < 0)
+                            errors.Add("Precision must be non-negative.");
+                    }
+                    break;
+
+                case nameof(LocationId):
+                    if (UseExistingLocation)
+                    {
+                        if (LocationId == Guid.Empty)
+                            errors.Add("Select an existing location.");
+                    }
+                    break;
+
+                case nameof(UseExistingLocation):
+                    if (UseExistingLocation)
+                    {
+                        if (LocationId == Guid.Empty)
+                            errors.Add("Select an existing location.");
+                    }
+                    else
+                    {
+                        if (!double.TryParse(NewLocationLatitude, NumberStyles.Float, CultureInfo.InvariantCulture, out var lat))
+                            errors.Add("Latitude must be a number.");
+                        else if (lat < -90 || lat > 90)
+                            errors.Add("Latitude must be between -90 and 90.");
+
+                        if (!double.TryParse(NewLocationLongitude, NumberStyles.Float, CultureInfo.InvariantCulture, out var lng))
+                            errors.Add("Longitude must be a number.");
+                        else if (lng < -180 || lng > 180)
+                            errors.Add("Longitude must be between -180 and 180.");
+                    }
+                    break;
+
+                case nameof(NewLocationLatitude):
+                    if (!UseExistingLocation)
+                    {
+                        if (!double.TryParse(NewLocationLatitude, NumberStyles.Float, CultureInfo.InvariantCulture, out var lat))
+                            errors.Add("Latitude must be a number.");
+                        else if (lat < -90 || lat > 90)
+                            errors.Add("Latitude must be between -90 and 90.");
+                    }
+                    break;
+
+                case nameof(NewLocationLongitude):
+                    if (!UseExistingLocation)
+                    {
+                        if (!double.TryParse(NewLocationLongitude, NumberStyles.Float, CultureInfo.InvariantCulture, out var lng))
+                            errors.Add("Longitude must be a number.");
+                        else if (lng < -180 || lng > 180)
+                            errors.Add("Longitude must be between -180 and 180.");
+                    }
+                    break;
+            }
+
+            if (errors.Any())
+            {
+                _errors[propertyName] = errors;
+                RaiseErrorsChanged(propertyName);
+            }
+            else
+            {
+                // remove if exists
+                _errors.TryRemove(propertyName, out _);
+                RaiseErrorsChanged(propertyName);
+            }
+
+            if (propertyName == nameof(UseExistingLocation) || propertyName == nameof(LocationId) ||
+                propertyName == nameof(NewLocationLatitude) || propertyName == nameof(NewLocationLongitude))
+            {
+                RaiseErrorsChanged(nameof(LocationId));
+                RaiseErrorsChanged(nameof(NewLocationLatitude));
+                RaiseErrorsChanged(nameof(NewLocationLongitude));
+            }
+
+            if (propertyName == nameof(UseExistingTelescope) || propertyName == nameof(TelescopeId) ||
+                propertyName == nameof(NewTelescopeLabel) || propertyName == nameof(NewTelescopePrecision))
+            {
+                RaiseErrorsChanged(nameof(TelescopeId));
+                RaiseErrorsChanged(nameof(NewTelescopeLabel));
+                RaiseErrorsChanged(nameof(NewTelescopePrecision));
+            }
+        }
+
+        // Validate everything (useful before final save)
+        public void ValidateAll()
+        {
+            var props = new[]
+            {
+                nameof(Name),
+                nameof(ObservedObject),
+                nameof(ObservationDate),
+                nameof(UseExistingTelescope),
+                nameof(TelescopeId),
+                nameof(NewTelescopeLabel),
+                nameof(NewTelescopePrecision),
+                nameof(UseExistingLocation),
+                nameof(LocationId),
+                nameof(NewLocationLatitude),
+                nameof(NewLocationLongitude)
+            };
+
+            foreach (var p in props) ValidateProperty(p);
+        }
+
+        // -------------------------
+        // INotifyPropertyChanged
+        // -------------------------
         public event PropertyChangedEventHandler PropertyChanged;
         protected void OnPropertyChanged(string name) =>
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
-
-        private readonly string _mode;
-        public string WindowTitle => _mode switch
-        {
-            "Info" => "Observatory Information",
-            "Edit" => "Edit Observatory",
-            "Create" => "Create New Observatory",
-            _ => "Observatory"
-        };
-
-        public EditObservatoryViewModel(ObservatoryDto dto, string mode, bool isReadOnly = false)
-        {
-            _dto = dto ?? throw new ArgumentNullException(nameof(dto));
-            _mode = mode;
-            IsReadOnly = isReadOnly;
-        }
-
     }
 }

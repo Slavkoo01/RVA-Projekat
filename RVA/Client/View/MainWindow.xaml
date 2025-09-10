@@ -12,6 +12,12 @@
             <Button Content="Refresh" Command="{Binding RefreshCommand}" Margin="5"/>
             <Button Content="Add Dummy" Command="{Binding AddCommand}" Margin="5"/>
             <Button Content="Add Observatory" Command="{Binding AddNewCommand}" Margin="5"/>
+            <TextBox Width="200" Margin="5"
+         Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}" 
+         KeyDown="SearchTextBox_KeyDown"
+         ToolTip="Type and press Enter or click Search"/>
+            <Button Content="Search" Command="{Binding SearchCommand}" Margin="5"/>
+            <Button Content="Clear" Margin="5" Click="ClearSearch_Click"/>
         </StackPanel>
 
         <!-- DataGrid -->

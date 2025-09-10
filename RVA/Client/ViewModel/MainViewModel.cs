@@ -5,6 +5,7 @@ using Client.ViewModel.Helper;
 using Common.Dtos;
 using Common.Enums;
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Windows;
 
 namespace Client.ViewModels
@@ -13,7 +14,6 @@ namespace Client.ViewModels
     {
         private readonly ObservatoryClient _client;
 
-        // collection of wrappers displayed in the DataGrid
         public ObservableCollection<ObservatoryViewModel> Observatories { get; set; }
         public List<TelescopeDto> Telescopes { get; private set; }
         public List<LocationDto> Locations { get; private set; }
@@ -27,7 +27,6 @@ namespace Client.ViewModels
         public RelayCommand SearchCommand { get; }
 
 
-        // cached lookup maps filled on LoadObservatories (or Refresh)
         private Dictionary<Guid, string> _telById = new Dictionary<Guid, string>();
         private Dictionary<Guid, string> _locById = new Dictionary<Guid, string>();
 
@@ -49,22 +48,18 @@ namespace Client.ViewModels
             LoadObservatories();
         }
 
-        private void LoadObservatories()
+        public void LoadObservatories()
         {
-            // 1) Bulk fetch observatories, telescopes and locations from server
             var obsList = _client.GetAll();
             var teles = _client.GetAllTelescopes();
             var locs = _client.GetAllLocations();
 
-            // >>> Ovde dopuni javne liste da bi edit prozor imao podatke
             Telescopes = teles;
             Locations = locs;
 
-            // 2) Build fast lookup dictionaries
             _telById = teles.ToDictionary(t => t.TelescopeId, t => t.Label);
             _locById = locs.ToDictionary(l => l.LocationId, l => $"{l.Latitude}, {l.Longitude}");
 
-            // 3) Map observatories to wrapper viewmodels with labels
             Observatories.Clear();
             foreach (var o in obsList)
             {
@@ -85,7 +80,6 @@ namespace Client.ViewModels
 
         private void AddNewObservatory()
         {
-            // napravi "prazan" DTO
             var dto = new ObservatoryDto
             {
                 Id = Guid.NewGuid(),
@@ -118,17 +112,15 @@ namespace Client.ViewModels
 
             try
             {
-                // Ako su korisnik kreirao nove zavisne entitete, kreiraj ih na serveru (ili lokalu)
                 if (!editVm.UseExistingTelescope)
                 {
-                    // parse precision safely
                     double prec = 0.0;
                     if (!double.TryParse(editVm.NewTelescopePrecision,
                                          System.Globalization.NumberStyles.Float | System.Globalization.NumberStyles.AllowThousands,
                                          System.Globalization.CultureInfo.InvariantCulture,
                                          out prec))
                     {
-                        prec = 0.0; // ili neki drugi default
+                        prec = 0.0;
                     }
 
                     var newTel = new TelescopeDto
@@ -136,7 +128,7 @@ namespace Client.ViewModels
                         TelescopeId = Guid.NewGuid(),
                         Label = editVm.NewTelescopeLabel,
                         Type = editVm.NewTelescopeType,
-                        Precision = prec   // <--- postavljeno
+                        Precision = prec
                     };
 
                     TelescopeDto createdTel = null;
@@ -146,7 +138,6 @@ namespace Client.ViewModels
                     }
                     catch
                     {
-                        // fallback: dodaj lokalno
                         Telescopes.Add(newTel);
                         createdTel = newTel;
                     }
@@ -182,7 +173,6 @@ namespace Client.ViewModels
                     edited.LocationId = createdLoc.LocationId;
                 }
 
-                // sada kreiraj sam observatory
                 ObservatoryDto createdObs = null;
                 try
                 {
@@ -190,12 +180,9 @@ namespace Client.ViewModels
                 }
                 catch
                 {
-                    // fallback: ne postoji server create -> osveži lokalno
-                    LoadObservatories();
                     return;
                 }
 
-                // osveži prikaz: insert novi element
                 RefreshLookupsIfNeeded(createdObs);
                 Observatories.Add(MapToViewModel(createdObs));
             }
@@ -203,6 +190,8 @@ namespace Client.ViewModels
             {
                 MessageBox.Show($"Create failed: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
+
+            LoadObservatories();
         }
 
 
@@ -235,8 +224,8 @@ namespace Client.ViewModels
 
             var editVm = new EditObservatoryViewModel(editCopy)
             {
-                AllTelescopes = Telescopes,   // ovo pretpostavljam da već imaš učitano u MainViewModel
-                AllLocations = Locations      // isto za lokacije
+                AllTelescopes = Telescopes,
+                AllLocations = Locations
             };
 
             var editWindow = new EditObservatoryWindow
@@ -254,11 +243,9 @@ namespace Client.ViewModels
             {
                 var updated = _client.Update(edited);
 
-                // update local wrapper: replace the old vm with new wrapper built from updated DTO
                 var index = Observatories.IndexOf(vm);
                 if (index >= 0)
                 {
-                    // ensure lookups contain updated telescope/location (if ids changed)
                     RefreshLookupsIfNeeded(updated);
 
                     Observatories[index] = MapToViewModel(updated);
@@ -274,11 +261,8 @@ namespace Client.ViewModels
             }
         }
 
-
-        // If telescope/location ids changed in returned DTO, refresh dictionaries from service
         private void RefreshLookupsIfNeeded(ObservatoryDto updated)
         {
-            // Quick guard: if we don't have the telescope or location keys, re-fetch and rebuild
             if (!_telById.ContainsKey(updated.TelescopeId) || !_locById.ContainsKey(updated.LocationId))
             {
                 var teles = _client.GetAllTelescopes();
@@ -315,7 +299,6 @@ namespace Client.ViewModels
             var updated = _client.AdvanceState(id);
             if (updated != null)
             {
-                // replace local wrapper for that observatory
                 var idx = Observatories.ToList().FindIndex(v => v.Id == id);
                 if (idx >= 0)
                 {
@@ -335,22 +318,64 @@ namespace Client.ViewModels
 
         private void SearchObservatories()
         {
+            var q = (SearchQuery ?? string.Empty).Trim();
+            var all = _client.GetAll();
+            var teles = _client.GetAllTelescopes();
+            var locs = _client.GetAllLocations();
+
+            _telById = teles.ToDictionary(t => t.TelescopeId, t => t.Label);
+            _locById = locs.ToDictionary(l => l.LocationId, l => $"{l.Latitude}, {l.Longitude}");
+
             Observatories.Clear();
-            var result = _client.Search(SearchQuery ?? string.Empty);
 
-            // ensure we have lookups
-            if (_telById == null || _locById == null)
+            foreach (var obs in all)
             {
-                var teles = _client.GetAllTelescopes();
-                var locs = _client.GetAllLocations();
-                _telById = teles.ToDictionary(t => t.TelescopeId, t => t.Label);
-                _locById = locs.ToDictionary(l => l.LocationId, l => $"{l.Latitude}, {l.Longitude}");
-            }
-
-            foreach (var obs in result)
-            {
-                Observatories.Add(MapToViewModel(obs));
+                if (MatchesQuery(obs, q, _telById, _locById, teles, locs))
+                {
+                    Observatories.Add(MapToViewModel(obs));
+                }
             }
         }
+        private bool MatchesQuery(ObservatoryDto obs, string q, Dictionary<Guid, string> telById, Dictionary<Guid, string> locById,
+                          IEnumerable<TelescopeDto> telescopes = null, IEnumerable<LocationDto> locations = null)
+        {
+            if (string.IsNullOrWhiteSpace(q)) return true;
+            q = q.Trim().ToLowerInvariant();
+
+            if (!string.IsNullOrEmpty(obs.Name) && obs.Name.ToLowerInvariant().Contains(q)) return true;
+            if (!string.IsNullOrEmpty(obs.ObservedObject) && obs.ObservedObject.ToLowerInvariant().Contains(q)) return true;
+            if (obs.ObservationDate != DateTime.MinValue &&
+                obs.ObservationDate.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture).ToLowerInvariant().Contains(q)) return true;
+            if (!string.IsNullOrEmpty(obs.State.ToString()) && obs.State.ToString().ToLowerInvariant().Contains(q)) return true;
+
+            if (telById != null && telById.TryGetValue(obs.TelescopeId, out var tlabel) && !string.IsNullOrEmpty(tlabel)
+                && tlabel.ToLowerInvariant().Contains(q)) return true;
+
+            if (locById != null && locById.TryGetValue(obs.LocationId, out var lstr) && !string.IsNullOrEmpty(lstr)
+                && lstr.ToLowerInvariant().Contains(q)) return true;
+
+            if (telescopes != null)
+            {
+                var t = telescopes.FirstOrDefault(x => x.TelescopeId == obs.TelescopeId);
+                if (t != null)
+                {
+                    if (!string.IsNullOrEmpty(t.Type.ToString()) && t.Type.ToString().ToLowerInvariant().Contains(q)) return true;
+                    if (t.Precision.ToString(CultureInfo.InvariantCulture).ToLowerInvariant().Contains(q)) return true;
+                }
+            }
+
+            if (locations != null)
+            {
+                var l = locations.FirstOrDefault(x => x.LocationId == obs.LocationId);
+                if (l != null)
+                {
+                    if (l.Latitude.ToString(CultureInfo.InvariantCulture).ToLowerInvariant().Contains(q)) return true;
+                    if (l.Longitude.ToString(CultureInfo.InvariantCulture).ToLowerInvariant().Contains(q)) return true;
+                }
+            }
+
+            return false;
+        }
+
     }
 }
