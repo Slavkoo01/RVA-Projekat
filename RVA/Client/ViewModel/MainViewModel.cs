@@ -4,13 +4,16 @@ using Client.View;
 using Client.ViewModel.Helper;
 using Common.Dtos;
 using Common.Enums;
+using LiveChartsCore;
+using LiveChartsCore.SkiaSharpView;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Globalization;
 using System.Windows;
 
 namespace Client.ViewModels
 {
-    public class MainViewModel
+    public class MainViewModel : INotifyPropertyChanged
     {
         private readonly ObservatoryClient _client;
 
@@ -26,16 +29,22 @@ namespace Client.ViewModels
         public RelayCommand AdvanceStateCommand { get; }
         public RelayCommand SearchCommand { get; }
 
-
         private Dictionary<Guid, string> _telById = new Dictionary<Guid, string>();
         private Dictionary<Guid, string> _locById = new Dictionary<Guid, string>();
 
         public string SearchQuery { get; set; }
 
+        // Chart properties required by LiveCharts2
+        public ISeries[] Series { get; set; } = Array.Empty<ISeries>();
+        public Axis[] XAxes { get; set; } = Array.Empty<Axis>();
+        public Axis[] YAxes { get; set; } = Array.Empty<Axis>();
+        public string[] StateLabels { get; set; } = Array.Empty<string>();
+
         public MainViewModel()
         {
             _client = new ObservatoryClient();
             Observatories = new ObservableCollection<ObservatoryViewModel>();
+            Observatories.CollectionChanged += (s, e) => UpdateChartCounts();
 
             RefreshCommand = new RelayCommand(_ => LoadObservatories());
             AddNewCommand = new RelayCommand(_ => AddNewObservatory());
@@ -61,12 +70,10 @@ namespace Client.ViewModels
             _locById = locs.ToDictionary(l => l.LocationId, l => $"{l.Latitude}, {l.Longitude}");
 
             Observatories.Clear();
-            foreach (var o in obsList)
-            {
-                Observatories.Add(MapToViewModel(o));
-            }
-        }
+            foreach (var o in obsList) Observatories.Add(MapToViewModel(o));
 
+            UpdateChartCounts();
+        }
 
         private ObservatoryViewModel MapToViewModel(ObservatoryDto o)
         {
@@ -99,6 +106,11 @@ namespace Client.ViewModels
                 UseExistingLocation = Locations.Any()
             };
 
+            editVm.OnSaved = createdDto =>
+            {
+                // optional callback (we already handle after dialog)
+            };
+
             var win = new EditObservatoryWindow
             {
                 Owner = Application.Current.MainWindow,
@@ -116,8 +128,8 @@ namespace Client.ViewModels
                 {
                     double prec = 0.0;
                     if (!double.TryParse(editVm.NewTelescopePrecision,
-                                         System.Globalization.NumberStyles.Float | System.Globalization.NumberStyles.AllowThousands,
-                                         System.Globalization.CultureInfo.InvariantCulture,
+                                         NumberStyles.Float | NumberStyles.AllowThousands,
+                                         CultureInfo.InvariantCulture,
                                          out prec))
                     {
                         prec = 0.0;
@@ -132,15 +144,8 @@ namespace Client.ViewModels
                     };
 
                     TelescopeDto createdTel = null;
-                    try
-                    {
-                        createdTel = _client.CreateTelescope(newTel);
-                    }
-                    catch
-                    {
-                        Telescopes.Add(newTel);
-                        createdTel = newTel;
-                    }
+                    try { createdTel = _client.CreateTelescope(newTel); }
+                    catch { Telescopes.Add(newTel); createdTel = newTel; }
 
                     edited.TelescopeId = createdTel.TelescopeId;
                 }
@@ -148,8 +153,8 @@ namespace Client.ViewModels
                 if (!editVm.UseExistingLocation)
                 {
                     double lat = 0, lng = 0;
-                    double.TryParse(editVm.NewLocationLatitude, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out lat);
-                    double.TryParse(editVm.NewLocationLongitude, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out lng);
+                    double.TryParse(editVm.NewLocationLatitude, NumberStyles.Any, CultureInfo.InvariantCulture, out lat);
+                    double.TryParse(editVm.NewLocationLongitude, NumberStyles.Any, CultureInfo.InvariantCulture, out lng);
 
                     var newLoc = new LocationDto
                     {
@@ -160,28 +165,15 @@ namespace Client.ViewModels
                     };
 
                     LocationDto createdLoc = null;
-                    try
-                    {
-                        createdLoc = _client.CreateLocation(newLoc);
-                    }
-                    catch
-                    {
-                        Locations.Add(newLoc);
-                        createdLoc = newLoc;
-                    }
+                    try { createdLoc = _client.CreateLocation(newLoc); }
+                    catch { Locations.Add(newLoc); createdLoc = newLoc; }
 
                     edited.LocationId = createdLoc.LocationId;
                 }
 
                 ObservatoryDto createdObs = null;
-                try
-                {
-                    createdObs = _client.CreateObservatory(edited);
-                }
-                catch
-                {
-                    return;
-                }
+                try { createdObs = _client.CreateObservatory(edited); }
+                catch { return; }
 
                 RefreshLookupsIfNeeded(createdObs);
                 Observatories.Add(MapToViewModel(createdObs));
@@ -191,14 +183,13 @@ namespace Client.ViewModels
                 MessageBox.Show($"Create failed: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
 
+            // Ensure full reload (keeps lookups consistent)
             LoadObservatories();
         }
-
 
         private void ViewDetails(ObservatoryViewModel vm)
         {
             if (vm == null) return;
-
             var copy = CloneDto(vm.Dto);
             var editVm = new EditObservatoryViewModel(copy, isReadOnly: true)
             {
@@ -215,13 +206,11 @@ namespace Client.ViewModels
             window.ShowDialog();
         }
 
-
         private void UpdateObservatory(ObservatoryViewModel vm)
         {
             if (vm == null) return;
 
             var editCopy = CloneDto(vm.Dto);
-
             var editVm = new EditObservatoryViewModel(editCopy)
             {
                 AllTelescopes = Telescopes,
@@ -242,12 +231,10 @@ namespace Client.ViewModels
             try
             {
                 var updated = _client.Update(edited);
-
                 var index = Observatories.IndexOf(vm);
                 if (index >= 0)
                 {
                     RefreshLookupsIfNeeded(updated);
-
                     Observatories[index] = MapToViewModel(updated);
                 }
                 else
@@ -275,7 +262,6 @@ namespace Client.ViewModels
         private ObservatoryDto CloneDto(ObservatoryDto src)
         {
             if (src == null) return null;
-
             return new ObservatoryDto
             {
                 Id = src.Id,
@@ -314,6 +300,7 @@ namespace Client.ViewModels
             {
                 LoadObservatories();
             }
+            UpdateChartCounts();
         }
 
         private void SearchObservatories()
@@ -335,9 +322,12 @@ namespace Client.ViewModels
                     Observatories.Add(MapToViewModel(obs));
                 }
             }
+
+            UpdateChartCounts();
         }
+
         private bool MatchesQuery(ObservatoryDto obs, string q, Dictionary<Guid, string> telById, Dictionary<Guid, string> locById,
-                          IEnumerable<TelescopeDto> telescopes = null, IEnumerable<LocationDto> locations = null)
+                                  IEnumerable<TelescopeDto> telescopes = null, IEnumerable<LocationDto> locations = null)
         {
             if (string.IsNullOrWhiteSpace(q)) return true;
             q = q.Trim().ToLowerInvariant();
@@ -377,5 +367,60 @@ namespace Client.ViewModels
             return false;
         }
 
+        // ----- chart update helper -----
+        private void UpdateChartCounts()
+        {
+            // count by state
+            var states = Enum.GetValues(typeof(ObservatoryState)).Cast<ObservatoryState>().ToArray();
+            var counts = states.Select(s => (double)Observatories.Count(o => o.State == s)).ToArray();
+
+            // labels are the enum names
+            StateLabels = states.Select(s => s.ToString()).ToArray();
+
+            // Column series with the counts (one column per state)
+            Series = new ISeries[]
+            {
+                new ColumnSeries<double>
+                {
+                    Name = "Observatories by state",
+                    Values = counts
+                }
+            };
+
+            // X axis: categorical labels (states)
+            XAxes = new Axis[]
+            {
+                new Axis
+                {
+                    Labels = StateLabels,
+                    LabelsRotation = 10
+                }
+            };
+
+            // Y axis: integer steps, start at 0
+            var max = (counts.Length > 0) ? counts.Max() : 1;
+            YAxes = new Axis[]
+            {
+                new Axis
+                {
+                    MinLimit = 0,
+                    MaxLimit = Math.Max(max, 1) + 1, // give a little headroom
+                    MinStep = 1
+                }
+            };
+
+            // raise property changed for chart bindings
+            OnPropertyChanged(nameof(Series));
+            OnPropertyChanged(nameof(XAxes));
+            OnPropertyChanged(nameof(YAxes));
+            OnPropertyChanged(nameof(StateLabels));
+        }
+
+        // -------------------------
+        // INotifyPropertyChanged
+        // -------------------------
+        public event System.ComponentModel.PropertyChangedEventHandler PropertyChanged;
+        protected void OnPropertyChanged(string name) =>
+            PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(name));
     }
 }
