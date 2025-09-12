@@ -1,0 +1,265 @@
+﻿<Window x:Class="Client.View.AddSatelliteWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:helpers="clr-namespace:Client.ViewModel.Helper"
+        Title="Add Satellite Observation"
+        SizeToContent="WidthAndHeight"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="CanResizeWithGrip"
+        MinWidth="600"
+        MinHeight="320">
+    <Window.Resources>
+        <helpers:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter"/>
+        <helpers:InverseBooleanConverter x:Key="InverseBooleanConverter"/>
+
+        <Style x:Key="LabelRight" TargetType="Label">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+            <Setter Property="Margin" Value="0,0,8,6"/>
+        </Style>
+
+        <Style x:Key="TextBoxWithValidation" TargetType="TextBox">
+            <Setter Property="Validation.ErrorTemplate">
+                <Setter.Value>
+                    <ControlTemplate>
+                        <DockPanel>
+                            <Border BorderBrush="Red" BorderThickness="1" CornerRadius="2" Background="{Binding Background, RelativeSource={RelativeSource AncestorType=TextBox}}">
+                                <AdornedElementPlaceholder/>
+                            </Border>
+                        </DockPanel>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="Validation.HasError" Value="true">
+                    <Setter Property="ToolTip"
+                            Value="{Binding RelativeSource={RelativeSource Self}, Path=(Validation.Errors)[0].ErrorContent}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="ComboBoxWithValidation" TargetType="ComboBox">
+            <Setter Property="Validation.ErrorTemplate">
+                <Setter.Value>
+                    <ControlTemplate>
+                        <DockPanel>
+                            <Border BorderBrush="Red" BorderThickness="1" CornerRadius="2" Padding="0">
+                                <AdornedElementPlaceholder/>
+                            </Border>
+                        </DockPanel>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="Validation.HasError" Value="true">
+                    <Setter Property="ToolTip"
+                            Value="{Binding RelativeSource={RelativeSource Self}, Path=(Validation.Errors)[0].ErrorContent}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="DatePickerWithValidation" TargetType="DatePicker">
+            <Setter Property="Validation.ErrorTemplate">
+                <Setter.Value>
+                    <ControlTemplate>
+                        <DockPanel>
+                            <Border BorderBrush="Red" BorderThickness="1" CornerRadius="2" Padding="0">
+                                <AdornedElementPlaceholder/>
+                            </Border>
+                        </DockPanel>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="Validation.HasError" Value="true">
+                    <Setter Property="ToolTip"
+                            Value="{Binding RelativeSource={RelativeSource Self}, Path=(Validation.Errors)[0].ErrorContent}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="12" Grid.IsSharedSizeScope="True">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Top: Satellite (left) and Observation (right) -->
+        <Grid Grid.Row="0" Margin="0,0,0,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Satellite -->
+            <GroupBox Header="Satellite" Padding="8" Grid.Column="0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="LabelColumn"/>
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Label Grid.Row="0" Grid.Column="0" Content="Designation:" Style="{StaticResource LabelRight}"/>
+                    <TextBox Grid.Row="0" Grid.Column="1"
+                             Text="{Binding Designation, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True, NotifyOnValidationError=True}"
+                             MinWidth="160" Margin="0,0,0,6"
+                             Style="{StaticResource TextBoxWithValidation}"/>
+
+                    <Label Grid.Row="1" Grid.Column="0" Content="Position (lat,lon):" Style="{StaticResource LabelRight}"/>
+                    <TextBox Grid.Row="1" Grid.Column="1"
+                             Text="{Binding Position, Mode=OneWay}"
+                             MinWidth="160" Margin="0,0,0,6" IsReadOnly="True" />
+
+                    <Label Grid.Row="2" Grid.Column="0" Content="Altitude:" Style="{StaticResource LabelRight}"/>
+                    <TextBox Grid.Row="2" Grid.Column="1"
+                             Text="{Binding AltitudeText, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True, NotifyOnValidationError=True}"
+                             MinWidth="160"
+                             Style="{StaticResource TextBoxWithValidation}"/>
+                </Grid>
+            </GroupBox>
+
+            <!-- Observation -->
+            <GroupBox Header="Observation" Padding="8" Grid.Column="2">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="LabelColumn"/>
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Label Grid.Row="0" Grid.Column="0" Content="Target:" Style="{StaticResource LabelRight}"/>
+                    <TextBox Grid.Row="0" Grid.Column="1"
+                             Text="{Binding Target, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True, NotifyOnValidationError=True}"
+                             MinWidth="200" Margin="0,0,0,6"
+                             Style="{StaticResource TextBoxWithValidation}"/>
+
+                    <Label Grid.Row="1" Grid.Column="0" Content="Timestamp:" Style="{StaticResource LabelRight}"/>
+                    <DatePicker Grid.Row="1" Grid.Column="1"
+                                SelectedDate="{Binding Timestamp, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True, NotifyOnValidationError=True}"
+                                x:Name="DpTimestamp" Style="{StaticResource DatePickerWithValidation}"/>
+                </Grid>
+            </GroupBox>
+        </Grid>
+
+        <!-- Telescope & Location side-by-side -->
+        <Grid Grid.Row="1" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="16"/>
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Telescope group -->
+            <GroupBox Grid.Column="0" Header="Telescope" Padding="10">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="LabelColumn"/>
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Label Grid.Row="0" Grid.Column="0" Content="Selected:" Style="{StaticResource LabelRight}"/>
+                    <ComboBox Grid.Row="0" Grid.Column="1" MinWidth="220"
+                              ItemsSource="{Binding Telescopes}"
+                              DisplayMemberPath="Label"
+                              SelectedValuePath="TelescopeId"
+                              SelectedValue="{Binding SelectedTelescopeId, Mode=TwoWay, ValidatesOnNotifyDataErrors=True, NotifyOnValidationError=True}"
+                              IsEnabled="{Binding UseExistingTelescope}"
+                              Style="{StaticResource ComboBoxWithValidation}"/>
+
+                    <!-- Radio buttons for use/create -->
+                    <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,8,0,0">
+                        <RadioButton Content="Use existing" GroupName="TelescopeChoice"
+                                     IsChecked="{Binding UseExistingTelescope, Mode=TwoWay}" Margin="0,0,12,0"/>
+                        <RadioButton Content="Create new" GroupName="TelescopeChoice"
+                                     IsChecked="{Binding UseExistingTelescope, Converter={StaticResource InverseBooleanConverter}, Mode=TwoWay}"/>
+                    </StackPanel>
+
+                    <!-- Create-new panel: visible when user selected Create new -->
+                    <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Vertical" Margin="0,8,0,0"
+                                Visibility="{Binding UseExistingTelescope, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}">
+                        <Label Content="Label:"/>
+                        <TextBox Text="{Binding NewTelescopeLabel, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True, NotifyOnValidationError=True}" MinWidth="220" Margin="0,0,0,6"
+                                 Style="{StaticResource TextBoxWithValidation}"/>
+
+                        <Label Content="Type:"/>
+                        <ComboBox ItemsSource="{Binding TelescopeTypes}" SelectedItem="{Binding NewTelescopeType}" MinWidth="220" Margin="0,0,0,6"/>
+
+                        <Label Content="Precision:"/>
+                        <TextBox Text="{Binding NewTelescopePrecision, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True, NotifyOnValidationError=True}" MinWidth="220"
+                                 Style="{StaticResource TextBoxWithValidation}"/>
+                    </StackPanel>
+                </Grid>
+            </GroupBox>
+
+            <!-- spacer column -->
+            <Border Grid.Column="1"/>
+
+            <!-- Location group -->
+            <GroupBox Grid.Column="2" Header="Location" Padding="10">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="LabelColumn"/>
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Label Grid.Row="0" Grid.Column="0" Content="Selected:" Style="{StaticResource LabelRight}"/>
+                    <ComboBox Grid.Row="0" Grid.Column="1" MinWidth="220"
+                              ItemsSource="{Binding Locations}"
+                              DisplayMemberPath="Display"
+                              SelectedValuePath="LocationId"
+                              SelectedValue="{Binding SelectedLocationId, Mode=TwoWay, ValidatesOnNotifyDataErrors=True, NotifyOnValidationError=True}"
+                              IsEnabled="{Binding UseExistingLocation}"
+                              Style="{StaticResource ComboBoxWithValidation}"/>
+
+                    <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,8,0,0">
+                        <RadioButton Content="Use existing" GroupName="LocationChoice"
+                                     IsChecked="{Binding UseExistingLocation, Mode=TwoWay}" Margin="0,0,12,0"/>
+                        <RadioButton Content="Create new" GroupName="LocationChoice"
+                                     IsChecked="{Binding UseExistingLocation, Converter={StaticResource InverseBooleanConverter}, Mode=TwoWay}"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Vertical" Margin="0,8,0,0"
+                                Visibility="{Binding UseExistingLocation, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Invert}">
+                        <Label Content="Latitude:"/>
+                        <TextBox Text="{Binding NewLocationLatitude, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True, NotifyOnValidationError=True}" MinWidth="220" Margin="0,0,0,6"
+                                 Style="{StaticResource TextBoxWithValidation}"/>
+
+                        <Label Content="Longitude:"/>
+                        <TextBox Text="{Binding NewLocationLongitude, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True, NotifyOnValidationError=True}" MinWidth="220"
+                                 Style="{StaticResource TextBoxWithValidation}"/>
+                    </StackPanel>
+                </Grid>
+            </GroupBox>
+        </Grid>
+
+        <!-- Buttons -->
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Width="90" Margin="6" Click="Ok_Click" IsDefault="True"
+                    IsEnabled="{Binding HasErrors, Converter={StaticResource InverseBooleanConverter}}">OK</Button>
+            <Button Width="90" Margin="6" Click="Cancel_Click" IsCancel="True">Cancel</Button>
+        </StackPanel>
+    </Grid>
+</Window>

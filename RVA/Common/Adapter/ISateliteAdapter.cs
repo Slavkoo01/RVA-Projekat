@@ -5,5 +5,6 @@ namespace Common.Adapter
     public interface ISatelliteAdapter
     {
         ObservatoryDto ToObservatoryDto();
+        AdapterResult ToResult();
     }
 }

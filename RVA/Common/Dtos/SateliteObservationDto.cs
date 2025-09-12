@@ -4,7 +4,7 @@ using System.Runtime.Serialization;
 namespace Common.Dtos
 {
     [DataContract]
-    public class SatelliteObservationDto
+    public abstract class SatelliteObservationDto
     {
         [DataMember]
         public string Target { get; set; }
@@ -12,7 +12,5 @@ namespace Common.Dtos
         public DateTime Timestamp { get; set; }
         [DataMember]
         public string Telescope { get; set; }
-        [DataMember]
-        public SatelliteDto Satellite { get; set; }
     }
 }

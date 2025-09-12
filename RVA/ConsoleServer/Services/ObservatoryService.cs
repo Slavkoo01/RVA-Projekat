@@ -7,6 +7,7 @@ using ConsoleServer.DataStore.DataStoreStrategyPicker;
 using ConsoleServer.Repository;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.ServiceModel;
 
 namespace ConsoleServer.Services
@@ -19,10 +20,12 @@ namespace ConsoleServer.Services
         private readonly IRepository<ObservatoryDto> _repo;
         private readonly IRepository<TelescopeDto> _telescopeRepo;
         private readonly IRepository<LocationDto> _locationRepo;
+        private readonly IRepository<SatelliteDto> _sateliteRepo;
 
         private readonly IStrategyPicker<ObservatoryDto> _picker;
         private readonly IStrategyPicker<TelescopeDto> _telescopePicker;
         private readonly IStrategyPicker<LocationDto> _locationPicker;
+        private readonly IStrategyPicker<SatelliteDto> _satelitePicker;
 
         public string Test() { return "Service is operational."; }
 
@@ -46,6 +49,10 @@ namespace ConsoleServer.Services
                 _picker = new ObservatoryStrategyPicker();
                 var obsStrategy = _picker.Choose();
                 _repo = new ObservatoryRepository(obsStrategy);
+
+                _satelitePicker = new SateliteStrategyPicker();
+                var satStrategy = _satelitePicker.Choose();
+                _sateliteRepo = new SateliteRepository(satStrategy);
 
                 Logger.ServerInfo("ObservatoryService initialized successfully.");
             }
@@ -174,12 +181,80 @@ namespace ConsoleServer.Services
                 }
 
                 var adapter = new SatelliteAdapter(obs, sat);
-                var observatoryDto = adapter.ToObservatoryDto();
+                var result = adapter.ToResult();
+                if (result?.Observatory == null)
+                {
+                    Logger.ServerWarn("SatelliteAdapter produced no observatory.");
+                    return;
+                }
 
-                _repo.Add(observatoryDto);
-                _repo.Save();
+                lock (_sync)
+                {
+                    // --- telescope: try find existing by label (case-insensitive) ---
+                    TelescopeDto telescopeToUse = null;
+                    var label = result.TelescopeToCreate?.Label;
+                    if (!string.IsNullOrWhiteSpace(label))
+                    {
+                        telescopeToUse = _telescopeRepo.GetAll()
+                            .FirstOrDefault(t => string.Equals(t.Label, label, StringComparison.OrdinalIgnoreCase));
+                    }
 
-                Logger.ServerInfo($"AddSatelliteObservation added observation via satellite '{sat.Designation}'.");
+                    if (telescopeToUse == null && result.TelescopeToCreate != null)
+                    {
+                        // create new telescope
+                        telescopeToUse = CreateTelescope(result.TelescopeToCreate);
+                    }
+
+                    // --- location: try find existing by coordinates (small tolerance) ---
+                    LocationDto locationToUse = null;
+                    var newLoc = result.LocationToCreate;
+                    if (newLoc != null)
+                    {
+                        // simple epsilon match first
+                        const double eps = 1e-4; // ~11m at equator per 0.0001 deg -- adjust as needed
+                        locationToUse = _locationRepo.GetAll()
+                            .FirstOrDefault(l => Math.Abs(l.Latitude - newLoc.Latitude) <= eps && Math.Abs(l.Longitude - newLoc.Longitude) <= eps);
+
+                        // optionally use haversine if you want meter-accurate search (omitted here for brevity)
+                        if (locationToUse == null)
+                        {
+                            locationToUse = CreateLocation(newLoc);
+                        }
+                    }
+
+                    // --- finalize observatory, point to chosen telescope/location ---
+                    var obsDto = result.Observatory;
+                    if (telescopeToUse != null) obsDto.TelescopeId = telescopeToUse.TelescopeId;
+                    if (locationToUse != null) obsDto.LocationId = locationToUse.LocationId;
+
+                    // create observatory (uses repo + Save)
+                    var created = CreateObservatory(obsDto);
+
+                    // update reverse references on created telescope/location
+                    if (telescopeToUse != null)
+                    {
+                        if (telescopeToUse.Observatories == null) telescopeToUse.Observatories = new List<Guid>();
+                        if (!telescopeToUse.Observatories.Contains(created.Id))
+                        {
+                            telescopeToUse.Observatories.Add(created.Id);
+                            _telescopeRepo.Update(telescopeToUse);
+                            _telescopeRepo.Save();
+                        }
+                    }
+
+                    if (locationToUse != null)
+                    {
+                        if (locationToUse.Observatories == null) locationToUse.Observatories = new List<Guid>();
+                        if (!locationToUse.Observatories.Contains(created.Id))
+                        {
+                            locationToUse.Observatories.Add(created.Id);
+                            _locationRepo.Update(locationToUse);
+                            _locationRepo.Save();
+                        }
+                    }
+
+                    Logger.ServerInfo($"AddSatelliteObservation added observation via satellite '{sat.Designation}' as observatory {created.Id}.");
+                }
             }
             catch (Exception ex)
             {

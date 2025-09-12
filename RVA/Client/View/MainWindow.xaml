@@ -23,6 +23,14 @@
             <Button Content="Refresh" Command="{Binding RefreshCommand}" Margin="4"/>
             <Button Content="Add Dummy" Command="{Binding AddCommand}" Margin="4"/>
             <Button Content="Add Observatory" Command="{Binding AddNewCommand}" Margin="4"/>
+            <Button Content="Add Satellite" Command="{Binding AddSatellite}" Margin="4"/>
+
+            <!-- UNDO / REDO -->
+            <Button Content="Undo" Command="{Binding UndoCommand}" Margin="4"
+                    IsEnabled="{Binding CanUndo}" ToolTip="Undo last action"/>
+            <Button Content="Redo" Command="{Binding RedoCommand}" Margin="4"
+                    IsEnabled="{Binding CanRedo}" ToolTip="Redo last undone action"/>
+
             <TextBox Width="200" Margin="4"
                      Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}"
                      ToolTip="Type and press Enter or click Search"/>
@@ -30,43 +38,83 @@
             <Button Content="Clear" Margin="4" Click="ClearSearch_Click"/>
         </StackPanel>
 
-        <!-- DataGrid -->
-        <DataGrid Grid.Row="1"
-                  ItemsSource="{Binding Observatories}"
-                  AutoGenerateColumns="False"
-                  Margin="8"
-                  IsReadOnly="True"
-                  SelectionMode="Single">
-            <DataGrid.Columns>
-                <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="Auto"/>
-                <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="2*"/>
-                <DataGridTextColumn Header="Object" Binding="{Binding ObservedObject}" Width="2*"/>
-                <DataGridTextColumn Header="Date" Binding="{Binding ObservationDate, StringFormat={}{0:yyyy-MM-dd HH:mm}}" Width="*"/>
-                <DataGridTextColumn Header="Telescope" Binding="{Binding TelescopeLabel}" Width="*"/>
-                <DataGridTextColumn Header="Location" Binding="{Binding LocationDisplay}" Width="*"/>
-                <DataGridTextColumn Header="State" Binding="{Binding State}" Width="Auto"/>
-                <DataGridTemplateColumn Header="Actions" Width="200">
-                    <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate>
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                <Button Content="Info"
-                                        Command="{Binding DataContext.ViewDetailsCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                        CommandParameter="{Binding}" Margin="2"/>
-                                <Button Content="Advance"
-                                        Command="{Binding DataContext.AdvanceStateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                        CommandParameter="{Binding Id}" Margin="2"/>
-                                <Button Content="Update"
-                                        Command="{Binding DataContext.UpdateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                        CommandParameter="{Binding}" Margin="2"/>
-                                <Button Content="Delete"
-                                        Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                        CommandParameter="{Binding Id}" Margin="2"/>
-                            </StackPanel>
-                        </DataTemplate>
-                    </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
-            </DataGrid.Columns>
-        </DataGrid>
+        <!-- TabControl: Observatories + Satellites -->
+        <TabControl Grid.Row="1" Margin="8">
+            <!-- TAB 1: Observatories (tvoj postojeći DataGrid) -->
+            <TabItem Header="Observatories">
+                <DataGrid ItemsSource="{Binding Observatories}"
+                          AutoGenerateColumns="False"
+                          Margin="0"
+                          IsReadOnly="True"
+                          SelectionMode="Single">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="Auto"/>
+                        <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="2*"/>
+                        <DataGridTextColumn Header="Object" Binding="{Binding ObservedObject}" Width="2*"/>
+                        <DataGridTextColumn Header="Date" Binding="{Binding ObservationDate, StringFormat={}{0:yyyy-MM-dd HH:mm}}" Width="*"/>
+                        <DataGridTextColumn Header="Telescope" Binding="{Binding TelescopeLabel}" Width="*"/>
+                        <DataGridTextColumn Header="Location" Binding="{Binding LocationDisplay}" Width="*"/>
+                        <DataGridTextColumn Header="State" Binding="{Binding State}" Width="Auto"/>
+                        <DataGridTemplateColumn Header="Actions" Width="200">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                        <Button Content="Info"
+                                                Command="{Binding DataContext.ViewDetailsCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                CommandParameter="{Binding}" Margin="2"/>
+                                        <Button Content="Advance"
+                                                Command="{Binding DataContext.AdvanceStateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                CommandParameter="{Binding Id}" Margin="2"/>
+                                        <Button Content="Update"
+                                                Command="{Binding DataContext.UpdateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                CommandParameter="{Binding}" Margin="2"/>
+                                        <Button Content="Delete"
+                                                Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                CommandParameter="{Binding Id}" Margin="2"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </TabItem>
+
+            <!-- TAB 2: Satellites -->
+            <TabItem Header="Satellites">
+                <DataGrid ItemsSource="{Binding Satellites}"
+                          AutoGenerateColumns="False"
+                          Margin="0"
+                          IsReadOnly="True"
+                          SelectionMode="Single">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Satellite ID" Binding="{Binding SatelliteId}" Width="Auto"/>
+                        <DataGridTextColumn Header="Designation" Binding="{Binding Designation}" Width="2*"/>
+                        <DataGridTextColumn Header="Position" Binding="{Binding Position}" Width="2*"/>
+                        <DataGridTextColumn Header="Altitude" Binding="{Binding Altitude}" Width="*"/>
+                        <DataGridTextColumn Header="Target" Binding="{Binding Target}" Width="2*"/>
+                        <DataGridTextColumn Header="Timestamp" Binding="{Binding Timestamp, StringFormat={}{0:yyyy-MM-dd HH:mm}}" Width="*"/>
+                        <DataGridTextColumn Header="Telescope" Binding="{Binding Telescope}" Width="*"/>
+                        <DataGridTemplateColumn Header="Actions" Width="180">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                        <Button Content="View" Margin="2"
+                                                Command="{Binding DataContext.ViewSatelliteCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                CommandParameter="{Binding}"/>
+                                        <Button Content="Edit" Margin="2"
+                                                Command="{Binding DataContext.EditSatelliteCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                CommandParameter="{Binding}"/>
+                                        <Button Content="Delete" Margin="2"
+                                                Command="{Binding DataContext.DeleteSatelliteCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                CommandParameter="{Binding SatelliteId}"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </TabItem>
+        </TabControl>
 
         <!-- Chart area (fixed height) -->
         <Border Grid.Row="2" Margin="8" Padding="8" BorderBrush="#DDD" BorderThickness="1" CornerRadius="6" Background="White">

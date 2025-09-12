@@ -51,6 +51,7 @@
     <Compile Include="Adapter\ISateliteAdapter.cs" />
     <Compile Include="Adapter\SatelliteAdapter.cs" />
     <Compile Include="Contracts\IObservatoryService.cs" />
+    <Compile Include="Dtos\AdapterResult.cs" />
     <Compile Include="Dtos\LocationDto.cs" />
     <Compile Include="Dtos\ObservatoryDto.cs" />
     <Compile Include="Dtos\SateliteDto.cs" />
