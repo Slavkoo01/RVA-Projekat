@@ -29,8 +29,6 @@ namespace Common.Contracts
         ObservatoryDto AdvanceState(Guid id);
 
         [OperationContract]
-        void AddSatelliteObservation(SatelliteObservationDto observation, SatelliteDto satellite);
-        [OperationContract]
         string Test();
 
         [OperationContract]
@@ -40,6 +38,28 @@ namespace Common.Contracts
         LocationDto CreateLocation(LocationDto dto);
         [OperationContract]
         ObservatoryDto CreateObservatory(ObservatoryDto dto);
+
+        // -----------------------
+        // Satellites (NEW ops)
+        // -----------------------
+        [OperationContract]
+        List<SatelliteDto> GetAllSatellites();
+
+        [OperationContract]
+        SatelliteDto GetSatelliteById(Guid id);
+
+        [OperationContract]
+        SatelliteDto CreateSatellite(SatelliteDto dto);
+
+        [OperationContract]
+        SatelliteDto UpdateSatellite(SatelliteDto dto);
+
+        [OperationContract]
+        bool DeleteSatellite(Guid id);
+
+        // Backwards-compatible / convenience
+        [OperationContract]
+        void AddSatelliteObservation(SatelliteObservationDto observation, SatelliteDto satellite);
     }
 
 }

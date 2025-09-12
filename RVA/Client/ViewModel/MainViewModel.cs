@@ -131,7 +131,6 @@ namespace Client.ViewModels
 
             // satellite commands
             ViewSatelliteCommand = new RelayCommand(obj => ViewSatellite(obj));
-            EditSatelliteCommand = new RelayCommand(obj => EditSatellite(obj));
             DeleteSatelliteCommand = new RelayCommand(id => DeleteSatellite((Guid)id));
 
             _commandManager.StateChanged += () =>
@@ -158,7 +157,6 @@ namespace Client.ViewModels
                 Owner = Application.Current.MainWindow
             };
 
-            // populate combos (if lookups not loaded yet, try to load)
             if ((Telescopes == null || !Telescopes.Any()) || (Locations == null || !Locations.Any()))
             {
                 try
@@ -170,7 +168,6 @@ namespace Client.ViewModels
                 }
                 catch
                 {
-                    // ignore - allow user to create new telescope/location manually
                 }
             }
 
@@ -187,96 +184,23 @@ namespace Client.ViewModels
 
             try
             {
-                // Use adapter: pass the same satDto as both observation and satellite (SatelliteDto inherits SatelliteObservationDto)
-                var adapter = new Common.Adapter.SatelliteAdapter(satDto, satDto);
-                var result = adapter.ToResult();
-
-                // Determine telescope id (existing vs create)
-                Guid telescopeId;
-                if (win.UseExistingTelescope && win.SelectedTelescopeId != Guid.Empty)
+                if (string.IsNullOrWhiteSpace(satDto.Telescope))
                 {
-                    telescopeId = win.SelectedTelescopeId;
-                }
-                else
-                {
-                    var telToCreate = result.TelescopeToCreate ?? new TelescopeDto
+                    if (win.UseExistingTelescope && win.SelectedTelescopeId != Guid.Empty)
                     {
-                        TelescopeId = Guid.NewGuid(),
-                        Label = !string.IsNullOrWhiteSpace(win.NewTelescopeLabel) ? win.NewTelescopeLabel : (result.TelescopeToCreate?.Label ?? $"Telescope {satDto.Designation}"),
-                        Type = TelescopeType.REFLECTING,
-                        Precision = double.TryParse(win.NewTelescopePrecision, NumberStyles.Float, CultureInfo.InvariantCulture, out var p) ? p : result.TelescopeToCreate?.Precision ?? 1.0,
-                        Observatories = new List<Guid>()
-                    };
-
-                    TelescopeDto createdTel = null;
-                    try
-                    {
-                        createdTel = _client.CreateTelescope(telToCreate);
+                        var tel = Telescopes?.FirstOrDefault(t => t.TelescopeId == win.SelectedTelescopeId);
+                        if (tel != null)
+                            satDto.Telescope = tel.Label;
                     }
-                    catch
+                    else
                     {
-                        Telescopes = Telescopes ?? new List<TelescopeDto>();
-                        Telescopes.Add(telToCreate);
-                        createdTel = telToCreate;
+                        if (!string.IsNullOrWhiteSpace(win.NewTelescopeLabel))
+                            satDto.Telescope = win.NewTelescopeLabel.Trim();
                     }
-
-                    telescopeId = createdTel.TelescopeId;
-                    if (!Telescopes.Any(t => t.TelescopeId == telescopeId)) Telescopes.Add(createdTel);
                 }
 
-                // Determine location id (existing vs create)
-                Guid locationId;
-                if (win.UseExistingLocation && win.SelectedLocationId != Guid.Empty)
-                {
-                    locationId = win.SelectedLocationId;
-                }
-                else
-                {
-                    var locToCreate = result.LocationToCreate ?? new LocationDto
-                    {
-                        LocationId = Guid.NewGuid(),
-                        Latitude = double.TryParse(win.NewLocationLat, NumberStyles.Float, CultureInfo.InvariantCulture, out var la) ? la : 0,
-                        Longitude = double.TryParse(win.NewLocationLon, NumberStyles.Float, CultureInfo.InvariantCulture, out var lo) ? lo : 0,
-                        Observatories = new List<Guid>()
-                    };
+                AddSatelliteObservationAndRefresh(satDto, satDto);
 
-                    LocationDto createdLoc = null;
-                    try
-                    {
-                        createdLoc = _client.CreateLocation(locToCreate);
-                    }
-                    catch
-                    {
-                        Locations = Locations ?? new List<LocationDto>();
-                        Locations.Add(locToCreate);
-                        createdLoc = locToCreate;
-                    }
-
-                    locationId = createdLoc.LocationId;
-                    if (!Locations.Any(l => l.LocationId == locationId)) Locations.Add(createdLoc);
-                }
-
-                // Create observatory using adapter-provided observatory, but override chosen telescope/location ids
-                var obsToCreate = result.Observatory ?? new ObservatoryDto
-                {
-                    Id = Guid.NewGuid(),
-                    Name = $"Satellite {satDto.Designation}",
-                    ObservedObject = satDto.Target ?? "(unknown)",
-                    ObservationDate = satDto.Timestamp != default ? satDto.Timestamp : DateTime.UtcNow,
-                    State = ObservatoryState.ACTIVE
-                };
-
-                obsToCreate.TelescopeId = telescopeId;
-                obsToCreate.LocationId = locationId;
-
-                // Use command wrapper so observatory creation goes into undo stack
-                ExecuteCreateWithUndo(obsToCreate);
-
-                // finally refresh UI/lookups
-                LoadObservatories();
-
-                // Ensure satellites list updated as well (try reflection-based loader)
-                TryLoadSatellites();
             }
             catch (Exception ex)
             {
@@ -284,29 +208,49 @@ namespace Client.ViewModels
             }
         }
 
+
         // -------------------------
         // Load / Refresh
         // -------------------------
         public void LoadObservatories()
         {
-            var obsList = _client.GetAll();
-            var teles = _client.GetAllTelescopes();
-            var locs = _client.GetAllLocations();
+            // Load observatories, tel/loc lookups
+            var obsList = new List<ObservatoryDto>();
+            try { obsList = _client.GetAll() ?? new List<ObservatoryDto>(); }
+            catch { obsList = new List<ObservatoryDto>(); }
 
-            Telescopes = teles ?? new List<TelescopeDto>();
-            Locations = locs ?? new List<LocationDto>();
+            var teles = new List<TelescopeDto>();
+            var locs = new List<LocationDto>();
+            try { teles = _client.GetAllTelescopes() ?? new List<TelescopeDto>(); } catch { teles = new List<TelescopeDto>(); }
+            try { locs = _client.GetAllLocations() ?? new List<LocationDto>(); } catch { locs = new List<LocationDto>(); }
+
+            Telescopes = teles;
+            Locations = locs;
 
             _telById = Telescopes.ToDictionary(t => t.TelescopeId, t => t.Label);
             _locById = Locations.ToDictionary(l => l.LocationId, l => $"{l.Latitude}, {l.Longitude}");
 
             Observatories.Clear();
-            foreach (var o in obsList ?? Enumerable.Empty<ObservatoryDto>())
+            foreach (var o in obsList)
             {
                 Observatories.Add(MapToViewModel(o));
             }
 
-            // try to load satellites (reflection safe)
-            TryLoadSatellites();
+            // --- Explicitly load satellites from server (preferred) ---
+            try
+            {
+                var sats = _client.GetAllSatellites();
+                Satellites.Clear();
+                if (sats != null)
+                {
+                    foreach (var s in sats) Satellites.Add(s);
+                }
+            }
+            catch
+            {
+                // fallback to reflection loader (keeps backward compatibility)
+                TryLoadSatellites();
+            }
 
             UpdateChartCounts();
         }
@@ -697,20 +641,37 @@ namespace Client.ViewModels
             }
         }
 
-        private void EditSatellite(object param)
-        {
-            if (param is SatelliteDto s)
-            {
-                // placeholder - implement EditSatelliteWindow when desired
-                MessageBox.Show($"Edit satellite not implemented yet. Designation: {s.Designation}", "Edit", MessageBoxButton.OK, MessageBoxImage.Information);
-            }
-        }
-
         private void DeleteSatellite(Guid id)
         {
-            // attempt local removal; server delete not invoked here (client may not expose it)
-            var item = Satellites.FirstOrDefault(x => x.SatelliteId == id);
-            if (item != null) Satellites.Remove(item);
+            try
+            {
+                // pozovi server da obriše satelit iz repoa/baze
+                var deletedOnServer = _client.DeleteSatellite(id);
+
+                if (deletedOnServer)
+                {
+                    // ukloni iz lokalne kolekcije (UI)
+                    var item = Satellites.FirstOrDefault(x => x.SatelliteId == id);
+                    if (item != null) Satellites.Remove(item);
+
+                    // osveži i observatorije / lookups ako je potrebno
+                    LoadObservatories();
+                }
+                else
+                {
+                    // server je javio da nije našao satelit
+                    MessageBox.Show("Satellite not found on server (already deleted?). Refreshing list.",
+                                    "Delete", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    // osveži da bude sigurno
+                    LoadObservatories();
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to delete satellite: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                // opcionalno: osveži sa servera da se sanira stanje
+                try { LoadObservatories(); } catch { /* ignore */ }
+            }
         }
 
         // -------------------------

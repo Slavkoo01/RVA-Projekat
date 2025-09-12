@@ -147,6 +147,80 @@ namespace Client.Services
             }
         }
 
+        public List<SatelliteDto> GetAllSatellites()
+        {
+            try
+            {
+                var result = _proxy.GetAllSatellites();
+                Logger.ClientInfo($"GetAllSatellites called. Received {result?.Count ?? 0} satellites.");
+                return result;
+            }
+            catch (Exception ex)
+            {
+                Logger.ClientError($"GetAllSatellites failed: {ex.Message}");
+                throw;
+            }
+        }
+
+        public SatelliteDto GetSatelliteById(Guid id)
+        {
+            try
+            {
+                var result = _proxy.GetSatelliteById(id);
+                return result;
+            }
+            catch (Exception ex)
+            {
+                Logger.ClientError($"GetSatelliteById failed: {ex.Message}");
+                throw;
+            }
+        }
+
+        public SatelliteDto CreateSatellite(SatelliteDto dto)
+        {
+            try
+            {
+                var result = _proxy.CreateSatellite(dto);
+                Logger.ClientInfo($"CreateSatellite called. Created satellite with ID {result.SatelliteId}.");
+                return result;
+            }
+            catch (Exception ex)
+            {
+                Logger.ClientError($"CreateSatellite failed: {ex.Message}");
+                throw;
+            }
+        }
+
+        public SatelliteDto UpdateSatellite(SatelliteDto dto)
+        {
+            try
+            {
+                var result = _proxy.UpdateSatellite(dto);
+                Logger.ClientInfo($"UpdateSatellite called. Updated satellite with ID {dto.SatelliteId}.");
+                return result;
+            }
+            catch (Exception ex)
+            {
+                Logger.ClientError($"UpdateSatellite failed: {ex.Message}");
+                throw;
+            }
+        }
+
+        public bool DeleteSatellite(Guid id)
+        {
+            try
+            {
+                var result = _proxy.DeleteSatellite(id);
+                Logger.ClientInfo($"DeleteSatellite called. Deleted satellite with ID {id}.");
+                return result;
+            }
+            catch (Exception ex)
+            {
+                Logger.ClientError($"DeleteSatellite failed: {ex.Message}");
+                throw;
+            }
+        }
+
         public void AddSatelliteObservation(SatelliteObservationDto obs, SatelliteDto sat)
         {
             try
@@ -165,16 +239,29 @@ namespace Client.Services
         {
             try
             {
-                if (_factory.State == CommunicationState.Opened)
+                // close channel if open
+                var channel = _proxy as IClientChannel;
+                if (channel != null)
                 {
-                    _factory.Close();
-                    Logger.ClientInfo("WCF client factory closed successfully.");
+                    if (channel.State == CommunicationState.Opened)
+                        channel.Close();
+                    else if (channel.State != CommunicationState.Closed)
+                        channel.Abort();
                 }
+
+                if (_factory != null)
+                {
+                    if (_factory.State == CommunicationState.Opened)
+                        _factory.Close();
+                    else if (_factory.State != CommunicationState.Closed)
+                        _factory.Abort();
+                }
+                Logger.ClientInfo("WCF client closed successfully.");
             }
             catch (Exception ex)
             {
                 Logger.ClientWarn($"Disposing factory failed, aborting instead: {ex.Message}");
-                _factory.Abort();
+                try { _factory?.Abort(); } catch { }
             }
         }
 

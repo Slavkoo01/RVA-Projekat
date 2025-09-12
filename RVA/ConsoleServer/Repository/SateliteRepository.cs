@@ -29,7 +29,7 @@ namespace ConsoleServer.Repository
             _data.Add(new SatelliteDto
             {
                 SatelliteId = Guid.NewGuid(),
-                Designation = "Main Scope",
+                Designation = "LA",
                 Position = "44.7866, 20.4489",
                 Altitude = 150.0,
             });

@@ -101,9 +101,6 @@
                                         <Button Content="View" Margin="2"
                                                 Command="{Binding DataContext.ViewSatelliteCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                 CommandParameter="{Binding}"/>
-                                        <Button Content="Edit" Margin="2"
-                                                Command="{Binding DataContext.EditSatelliteCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                CommandParameter="{Binding}"/>
                                         <Button Content="Delete" Margin="2"
                                                 Command="{Binding DataContext.DeleteSatelliteCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                 CommandParameter="{Binding SatelliteId}"/>

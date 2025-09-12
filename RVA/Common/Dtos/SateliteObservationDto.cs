@@ -3,6 +3,7 @@ using System.Runtime.Serialization;
 
 namespace Common.Dtos
 {
+    [KnownType(typeof(SatelliteDto))]
     [DataContract]
     public abstract class SatelliteObservationDto
     {

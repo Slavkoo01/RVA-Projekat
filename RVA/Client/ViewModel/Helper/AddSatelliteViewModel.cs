@@ -485,6 +485,21 @@ namespace Client.ViewModels
         {
             double.TryParse(AltitudeText, NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out var alt);
 
+            // Determine telescope label:
+            // - if using existing telescope, try to find its label from lookups (Telescopes)
+            // - if creating new telescope, use NewTelescopeLabel
+            string telescopeLabel = null;
+            if (UseExistingTelescope)
+            {
+                // Telescopes je postavljeno kroz SetLookups() prije otvaranja dijaloga
+                var tel = Telescopes?.FirstOrDefault(t => t.TelescopeId == SelectedTelescopeId);
+                telescopeLabel = tel?.Label;
+            }
+            else
+            {
+                telescopeLabel = NewTelescopeLabel?.Trim();
+            }
+
             var sat = new SatelliteDto
             {
                 SatelliteId = Guid.NewGuid(),
@@ -493,7 +508,8 @@ namespace Client.ViewModels
                 Altitude = alt,
                 Target = Target?.Trim(),
                 Timestamp = Timestamp ?? DateTime.UtcNow,
-                Telescope = UseExistingTelescope ? null : NewTelescopeLabel
+                // store the telescope label (if available) — server will use it to find/create telescope
+                Telescope = string.IsNullOrWhiteSpace(telescopeLabel) ? null : telescopeLabel
             };
 
             return sat;

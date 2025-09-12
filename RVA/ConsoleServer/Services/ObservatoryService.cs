@@ -34,7 +34,7 @@ namespace ConsoleServer.Services
             try
             {
                 //The order is importent
-                
+
                 // Telescope repo
                 _telescopePicker = new TelescopStrategyPicker();
                 var telStrategy = _telescopePicker.Choose();
@@ -50,9 +50,22 @@ namespace ConsoleServer.Services
                 var obsStrategy = _picker.Choose();
                 _repo = new ObservatoryRepository(obsStrategy);
 
+                // Satelite repo
                 _satelitePicker = new SateliteStrategyPicker();
                 var satStrategy = _satelitePicker.Choose();
                 _sateliteRepo = new SateliteRepository(satStrategy);
+
+                // --- NEW: force initial load of satellites so file is read now (avoids "repo never used" problem) ---
+                try
+                {
+                    var loadedSats = _sateliteRepo.GetAll();
+                    Logger.ServerInfo($"Satelite repository initialized, loaded {loadedSats?.Count ?? 0} satellites.");
+                }
+                catch (Exception exLoad)
+                {
+                    // Log but don't throw further — still allow service to start
+                    Logger.ServerWarn($"Could not preload satellites from repository: {exLoad.Message}");
+                }
 
                 Logger.ServerInfo("ObservatoryService initialized successfully.");
             }
@@ -170,6 +183,8 @@ namespace ConsoleServer.Services
             }
         }
 
+
+
         public void AddSatelliteObservation(SatelliteObservationDto obs, SatelliteDto sat)
         {
             try
@@ -210,16 +225,139 @@ namespace ConsoleServer.Services
                     var newLoc = result.LocationToCreate;
                     if (newLoc != null)
                     {
-                        // simple epsilon match first
-                        const double eps = 1e-4; // ~11m at equator per 0.0001 deg -- adjust as needed
+                        const double eps = 1e-4;
                         locationToUse = _locationRepo.GetAll()
                             .FirstOrDefault(l => Math.Abs(l.Latitude - newLoc.Latitude) <= eps && Math.Abs(l.Longitude - newLoc.Longitude) <= eps);
 
-                        // optionally use haversine if you want meter-accurate search (omitted here for brevity)
                         if (locationToUse == null)
                         {
                             locationToUse = CreateLocation(newLoc);
                         }
+                    }
+
+                    // --- persist/ensure satellite is stored in satellite repo ---
+                    SatelliteDto savedSatellite = null;
+                    try
+                    {
+                        // Try by SatelliteId first
+                        if (sat.SatelliteId != Guid.Empty)
+                        {
+                            savedSatellite = _sateliteRepo.GetById(sat.SatelliteId);
+                        }
+
+                        // If not found by id, try by Designation (case-insensitive)
+                        if (savedSatellite == null && !string.IsNullOrWhiteSpace(sat.Designation))
+                        {
+                            savedSatellite = _sateliteRepo.GetAll()
+                                .FirstOrDefault(s => string.Equals(s.Designation, sat.Designation, StringComparison.OrdinalIgnoreCase));
+                        }
+
+                        if (savedSatellite == null)
+                        {
+                            // new satellite -> ensure id and save
+                            if (sat.SatelliteId == Guid.Empty) sat.SatelliteId = Guid.NewGuid();
+
+                            var toAdd = new SatelliteDto
+                            {
+                                SatelliteId = sat.SatelliteId,
+                                Designation = sat.Designation,
+                                Position = sat.Position,
+                                Altitude = sat.Altitude,
+                                Target = sat.Target,
+                                Timestamp = sat.Timestamp,
+                                Telescope = sat.Telescope
+                            };
+
+                            _sateliteRepo.Add(toAdd);
+                            _sateliteRepo.Save();
+                            savedSatellite = toAdd;
+
+                            Logger.ServerInfo($"CreateSatellite: created satellite {savedSatellite.SatelliteId} ('{savedSatellite.Designation}').");
+                        }
+                        else
+                        {
+                            // update existing satellite fields with incoming values (non-destructive)
+                            var needUpdate = false;
+                            if (!string.Equals(savedSatellite.Designation, sat.Designation, StringComparison.Ordinal))
+                            {
+                                savedSatellite.Designation = sat.Designation;
+                                needUpdate = true;
+                            }
+                            if (!string.Equals(savedSatellite.Position, sat.Position, StringComparison.Ordinal))
+                            {
+                                savedSatellite.Position = sat.Position;
+                                needUpdate = true;
+                            }
+                            if (Math.Abs(savedSatellite.Altitude - sat.Altitude) > double.Epsilon)
+                            {
+                                savedSatellite.Altitude = sat.Altitude;
+                                needUpdate = true;
+                            }
+                            if (sat.Timestamp != default && savedSatellite.Timestamp != sat.Timestamp)
+                            {
+                                savedSatellite.Timestamp = sat.Timestamp;
+                                needUpdate = true;
+                            }
+                            if (!string.IsNullOrWhiteSpace(sat.Telescope) && savedSatellite.Telescope != sat.Telescope)
+                            {
+                                savedSatellite.Telescope = sat.Telescope;
+                                needUpdate = true;
+                            }
+
+                            if (needUpdate)
+                            {
+                                _sateliteRepo.Update(savedSatellite);
+                                _sateliteRepo.Save();
+                                Logger.ServerInfo($"UpdateSatellite: updated satellite {savedSatellite.SatelliteId} ('{savedSatellite.Designation}').");
+                            }
+                        }
+
+                        // --- NEW: keep in-memory static list in sync for quick UI/debug display ---
+                        try
+                        {
+                            if (savedSatellite != null)
+                            {
+                                lock (_sync)
+                                {
+                                    var existing = Lists.satelliteDtos
+                                        .FirstOrDefault(x => x.SatelliteId == savedSatellite.SatelliteId);
+                                    if (existing == null)
+                                    {
+                                        // add a copy to avoid accidental shared references
+                                        var copy = new SatelliteDto
+                                        {
+                                            SatelliteId = savedSatellite.SatelliteId,
+                                            Designation = savedSatellite.Designation,
+                                            Position = savedSatellite.Position,
+                                            Altitude = savedSatellite.Altitude,
+                                            Target = savedSatellite.Target,
+                                            Timestamp = savedSatellite.Timestamp,
+                                            Telescope = savedSatellite.Telescope
+                                        };
+                                        Lists.satelliteDtos.Add(copy);
+                                    }
+                                    else
+                                    {
+                                        // update fields
+                                        existing.Designation = savedSatellite.Designation;
+                                        existing.Position = savedSatellite.Position;
+                                        existing.Altitude = savedSatellite.Altitude;
+                                        existing.Target = savedSatellite.Target;
+                                        existing.Timestamp = savedSatellite.Timestamp;
+                                        existing.Telescope = savedSatellite.Telescope;
+                                    }
+                                }
+                            }
+                        }
+                        catch (Exception exMem)
+                        {
+                            Logger.ServerWarn($"Failed to update in-memory satellite list: {exMem.Message}");
+                        }
+                    }
+                    catch (Exception exSat)
+                    {
+                        Logger.ServerWarn($"Failed to persist satellite data: {exSat.Message}");
+                        // continue — we still want to create the observatory even if satellite persistence failed
                     }
 
                     // --- finalize observatory, point to chosen telescope/location ---
@@ -262,6 +400,7 @@ namespace ConsoleServer.Services
                 throw;
             }
         }
+
 
         public ObservatoryDto AdvanceState(Guid id)
         {
@@ -432,5 +571,106 @@ namespace ConsoleServer.Services
             }
         }
 
+        // --------------------------
+        // Satellite CRUD (NEW API)
+        // --------------------------
+        public List<SatelliteDto> GetAllSatellites()
+        {
+            try
+            {
+                var result = _sateliteRepo.GetAll();
+                Logger.ServerInfo($"GetAllSatellites called. Returning {result.Count} satellites.");
+                return result;
+            }
+            catch (Exception ex)
+            {
+                Logger.ServerError($"GetAllSatellites failed: {ex}");
+                throw;
+            }
+        }
+
+        public SatelliteDto GetSatelliteById(Guid id)
+        {
+            try
+            {
+                var result = _sateliteRepo.GetById(id);
+                return result;
+            }
+            catch (Exception ex)
+            {
+                Logger.ServerError($"GetSatelliteById failed: {ex}");
+                throw;
+            }
+        }
+
+        public SatelliteDto CreateSatellite(SatelliteDto dto)
+        {
+            try
+            {
+                if (dto == null) throw new ArgumentNullException(nameof(dto));
+
+                lock (_sync)
+                {
+                    if (dto.SatelliteId == Guid.Empty) dto.SatelliteId = Guid.NewGuid();
+                    _sateliteRepo.Add(dto);
+                    _sateliteRepo.Save();
+                }
+
+                Logger.ServerInfo($"CreateSatellite: created satellite {dto.SatelliteId} ('{dto.Designation}').");
+                return dto;
+            }
+            catch (Exception ex)
+            {
+                Logger.ServerError($"CreateSatellite failed: {ex}");
+                throw;
+            }
+        }
+
+        public SatelliteDto UpdateSatellite(SatelliteDto dto)
+        {
+            try
+            {
+                if (dto == null) throw new ArgumentNullException(nameof(dto));
+                var existing = _sateliteRepo.GetById(dto.SatelliteId);
+                if (existing == null)
+                {
+                    Logger.ServerWarn($"UpdateSatellite failed: Satellite {dto.SatelliteId} not found.");
+                    return null;
+                }
+
+                _sateliteRepo.Update(dto);
+                _sateliteRepo.Save();
+                Logger.ServerInfo($"UpdateSatellite: updated satellite {dto.SatelliteId} ('{dto.Designation}').");
+                return dto;
+            }
+            catch (Exception ex)
+            {
+                Logger.ServerError($"UpdateSatellite failed: {ex}");
+                throw;
+            }
+        }
+
+        public bool DeleteSatellite(Guid id)
+        {
+            try
+            {
+                var existing = _sateliteRepo.GetById(id);
+                if (existing == null)
+                {
+                    Logger.ServerWarn($"DeleteSatellite failed: Satellite {id} not found.");
+                    return false;
+                }
+
+                _sateliteRepo.Delete(id);
+                _sateliteRepo.Save();
+                Logger.ServerInfo($"DeleteSatellite: removed satellite {id}.");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Logger.ServerError($"DeleteSatellite failed: {ex}");
+                throw;
+            }
+        }
     }
 }

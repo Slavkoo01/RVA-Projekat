@@ -71,6 +71,7 @@ namespace Common.Adapter
             // link local lists (adapter-local)
             location.Observatories.Add(obsDto.Id);
             telescope.Observatories.Add(obsDto.Id);
+            
 
             result.LocationToCreate = location;
             result.TelescopeToCreate = telescope;
