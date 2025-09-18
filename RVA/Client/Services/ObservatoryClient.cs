@@ -239,7 +239,6 @@ namespace Client.Services
         {
             try
             {
-                // close channel if open
                 var channel = _proxy as IClientChannel;
                 if (channel != null)
                 {
@@ -309,6 +308,5 @@ namespace Client.Services
                 throw;
             }
         }
-
     }
 }

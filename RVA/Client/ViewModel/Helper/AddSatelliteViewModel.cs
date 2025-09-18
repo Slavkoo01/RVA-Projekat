@@ -1,18 +1,14 @@
 ﻿using Common.Dtos;
 using Common.Enums;
-using System;
 using System.Collections;
 using System.Collections.Concurrent;
-using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
-using System.Linq;
 
 namespace Client.ViewModels
 {
     public class AddSatelliteViewModel : INotifyPropertyChanged, INotifyDataErrorInfo
     {
-        // backing fields
         private string _designation = string.Empty;
         private string _altitudeText = "0";
         private string _target = string.Empty;
@@ -27,14 +23,11 @@ namespace Client.ViewModels
         private string _newLocationLatitude = string.Empty;
         private string _newLocationLongitude = string.Empty;
 
-        // errors store
         private readonly ConcurrentDictionary<string, List<string>> _errors = new ConcurrentDictionary<string, List<string>>();
 
-        // lookups
         public IEnumerable<TelescopeDto> Telescopes { get; private set; } = Enumerable.Empty<TelescopeDto>();
         public IEnumerable<LocationDto> Locations { get; private set; } = Enumerable.Empty<LocationDto>();
 
-        // properties bound from XAML
         public string Designation
         {
             get => _designation;
@@ -105,12 +98,10 @@ namespace Client.ViewModels
                     OnPropertyChanged(nameof(UseExistingTelescope));
                     OnPropertyChanged(nameof(IsCreatingTelescope));
 
-                    // validate dependent properties immediately so UI updates (red borders etc)
                     ValidateProperty(nameof(SelectedTelescopeId));
                     ValidateProperty(nameof(NewTelescopeLabel));
                     ValidateProperty(nameof(NewTelescopePrecision));
 
-                    // HasErrors might have changed
                     OnPropertyChanged(nameof(HasErrors));
                 }
             }
@@ -189,7 +180,6 @@ namespace Client.ViewModels
                     OnPropertyChanged(nameof(UseExistingLocation));
                     OnPropertyChanged(nameof(IsCreatingLocation));
 
-                    // validate dependent properties immediately so UI updates (red borders etc)
                     ValidateProperty(nameof(SelectedLocationId));
                     ValidateProperty(nameof(NewLocationLatitude));
                     ValidateProperty(nameof(NewLocationLongitude));
@@ -270,7 +260,6 @@ namespace Client.ViewModels
             OnPropertyChanged(nameof(Locations));
             UpdatePosition();
 
-            // run validation for defaults
             ValidateAll();
         }
 
@@ -344,7 +333,6 @@ namespace Client.ViewModels
         // Validate a single property (called from setters)
         private void ValidateProperty(string propertyName)
         {
-            // clear previous
             ClearErrors(propertyName);
 
             switch (propertyName)
@@ -426,21 +414,17 @@ namespace Client.ViewModels
             }
         }
 
-        // Validate all properties and return list of errors (compatibility)
         public List<string> Validate()
         {
             ValidateAll();
             return _errors.SelectMany(kv => kv.Value).ToList();
         }
 
-        // Run validation across all relevant properties
         public void ValidateAll()
         {
-            // clear all
             var keys = _errors.Keys.ToList();
             foreach (var k in keys) _errors.TryRemove(k, out _);
 
-            // explicit invoke on all properties to populate _errors
             ValidateProperty(nameof(Designation));
             ValidateProperty(nameof(AltitudeText));
             ValidateProperty(nameof(Target));
@@ -456,7 +440,6 @@ namespace Client.ViewModels
             ValidateProperty(nameof(NewLocationLatitude));
             ValidateProperty(nameof(NewLocationLongitude));
 
-            // raise ErrorsChanged for all properties to update bindings
             var allProps = new[]
             {
                 nameof(Designation),
@@ -476,22 +459,16 @@ namespace Client.ViewModels
             foreach (var p in allProps)
                 ErrorsChanged?.Invoke(this, new DataErrorsChangedEventArgs(p));
 
-            // also notify HasErrors changed
             OnPropertyChanged(nameof(HasErrors));
         }
 
-        // Build SatelliteDto from viewmodel (SatelliteId generated)
         public SatelliteDto CreateSatelliteDto()
         {
             double.TryParse(AltitudeText, NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out var alt);
 
-            // Determine telescope label:
-            // - if using existing telescope, try to find its label from lookups (Telescopes)
-            // - if creating new telescope, use NewTelescopeLabel
             string telescopeLabel = null;
             if (UseExistingTelescope)
             {
-                // Telescopes je postavljeno kroz SetLookups() prije otvaranja dijaloga
                 var tel = Telescopes?.FirstOrDefault(t => t.TelescopeId == SelectedTelescopeId);
                 telescopeLabel = tel?.Label;
             }
@@ -508,7 +485,6 @@ namespace Client.ViewModels
                 Altitude = alt,
                 Target = Target?.Trim(),
                 Timestamp = Timestamp ?? DateTime.UtcNow,
-                // store the telescope label (if available) — server will use it to find/create telescope
                 Telescope = string.IsNullOrWhiteSpace(telescopeLabel) ? null : telescopeLabel
             };
 

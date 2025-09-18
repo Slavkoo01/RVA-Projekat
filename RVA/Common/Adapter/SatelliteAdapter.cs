@@ -16,15 +16,12 @@ namespace Common.Adapter
             _sat = satellite ?? throw new ArgumentNullException(nameof(satellite));
         }
 
-        // old interface method kept for compatibility if needed
         public ObservatoryDto ToObservatoryDto() => ToResult().Observatory;
 
-        // new richer API
         public AdapterResult ToResult()
         {
             var result = new AdapterResult();
 
-            // --- location ---
             double lat = 0.0, lon = 0.0;
             ParsePosition(_sat.Position, out lat, out lon);
 
@@ -36,14 +33,11 @@ namespace Common.Adapter
                 Observatories = new System.Collections.Generic.List<Guid>()
             };
 
-            // --- telescope: choose label from observation or satellite --
             var telLabel = string.IsNullOrWhiteSpace(_obs.Telescope) ? $"Satellite {_sat.Designation}" : _obs.Telescope;
 
-            // precision: use altitude as proxy, or default
             double precision = 1.0;
             if (!double.IsNaN(_sat.Altitude) && _sat.Altitude > 0)
             {
-                // simple heuristic: higher altitude -> lower precision? pick something sensible
                 precision = Math.Max(0.0001, Math.Round(Math.Log10(_sat.Altitude + 10) * 0.1 + 0.1, 4));
             }
 
@@ -56,7 +50,6 @@ namespace Common.Adapter
                 Observatories = new System.Collections.Generic.List<Guid>()
             };
 
-            // --- observatory ---
             var obsDto = new ObservatoryDto
             {
                 Id = Guid.NewGuid(),
@@ -68,7 +61,6 @@ namespace Common.Adapter
                 State = ObservatoryState.ACTIVE
             };
 
-            // link local lists (adapter-local)
             location.Observatories.Add(obsDto.Id);
             telescope.Observatories.Add(obsDto.Id);
             
@@ -85,11 +77,9 @@ namespace Common.Adapter
             lat = lon = 0.0;
             if (string.IsNullOrWhiteSpace(pos)) return;
 
-            // očekujemo "lat,lon" ali rukujemo i drugim separatorima/formatima
             var sep = pos.Contains(",") ? ',' : (pos.Contains(";") ? ';' : (pos.Contains(" ") ? ' ' : '\0'));
             if (sep == '\0')
             {
-                // fallback: try to parse as pair of numbers separated by something else
                 return;
             }
 

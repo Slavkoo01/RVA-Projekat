@@ -1,5 +1,4 @@
-﻿// MainViewModel.cs
-using Client.Commands;
+﻿using Client.Commands;
 using Client.Services;
 using Client.View;
 using Client.ViewModel.Commands;
@@ -8,13 +7,10 @@ using Common.Dtos;
 using Common.Enums;
 using LiveChartsCore;
 using LiveChartsCore.SkiaSharpView;
-using System;
 using System.Collections;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
-using System.Linq;
 using System.Reflection;
 using System.Windows;
 
@@ -42,7 +38,6 @@ namespace Client.ViewModels
         public RelayCommand SearchCommand { get; }
         public RelayCommand AddSatellite { get; }
 
-        // Satellite commands (view/edit/delete)
         public RelayCommand ViewSatelliteCommand { get; }
         public RelayCommand EditSatelliteCommand { get; }
         public RelayCommand DeleteSatelliteCommand { get; }
@@ -58,7 +53,6 @@ namespace Client.ViewModels
 
         public string SearchQuery { get; set; }
 
-        // Chart properties required by LiveCharts2
         private ISeries[] _series = Array.Empty<ISeries>();
         public ISeries[] Series
         {
@@ -129,7 +123,6 @@ namespace Client.ViewModels
                                 "Invalid parameter", MessageBoxButton.OK, MessageBoxImage.Warning);
             });
 
-            // satellite commands
             ViewSatelliteCommand = new RelayCommand(obj => ViewSatellite(obj));
             DeleteSatelliteCommand = new RelayCommand(id => DeleteSatellite((Guid)id));
 
@@ -143,7 +136,6 @@ namespace Client.ViewModels
             UndoCommand = new RelayCommand(_ => { _commandManager.Undo(); RefreshAfterCommand(); }, _ => _commandManager.CanUndo);
             RedoCommand = new RelayCommand(_ => { _commandManager.Redo(); RefreshAfterCommand(); }, _ => _commandManager.CanRedo);
 
-            // initial load
             LoadObservatories();
         }
 
@@ -214,7 +206,6 @@ namespace Client.ViewModels
         // -------------------------
         public void LoadObservatories()
         {
-            // Load observatories, tel/loc lookups
             var obsList = new List<ObservatoryDto>();
             try { obsList = _client.GetAll() ?? new List<ObservatoryDto>(); }
             catch { obsList = new List<ObservatoryDto>(); }
@@ -236,7 +227,6 @@ namespace Client.ViewModels
                 Observatories.Add(MapToViewModel(o));
             }
 
-            // --- Explicitly load satellites from server (preferred) ---
             try
             {
                 var sats = _client.GetAllSatellites();
@@ -248,7 +238,6 @@ namespace Client.ViewModels
             }
             catch
             {
-                // fallback to reflection loader (keeps backward compatibility)
                 TryLoadSatellites();
             }
 
@@ -289,20 +278,15 @@ namespace Client.ViewModels
                         foreach (var item in en)
                         {
                             if (item is SatelliteDto sd) Satellites.Add(sd);
-                            // if server returns a different DTO shape, adapt here
                         }
 
                         if (Satellites.Count > 0) return;
                     }
                 }
-
-                // fallback strategy: try to extract satellite-like items from observatories (if you adapted them into observatory DTOs)
-                // Example: if Observatories contain a property or related satellite info, adapt here.
-                // (Left intentionally empty — implement if your observatory DTO contains satellite info.)
             }
             catch
             {
-                // ignore reflection/runtime errors — satellites will remain empty
+                
             }
         }
 
@@ -467,11 +451,6 @@ namespace Client.ViewModels
         // -------------------------
         // Delete / Advance / Search
         // -------------------------
-        private void DeleteObservatory(Guid id)
-        {
-            _client.Delete(id);
-            LoadObservatories();
-        }
 
         private void AdvanceState(Guid id)
         {
@@ -645,32 +624,26 @@ namespace Client.ViewModels
         {
             try
             {
-                // pozovi server da obriše satelit iz repoa/baze
                 var deletedOnServer = _client.DeleteSatellite(id);
 
                 if (deletedOnServer)
                 {
-                    // ukloni iz lokalne kolekcije (UI)
                     var item = Satellites.FirstOrDefault(x => x.SatelliteId == id);
                     if (item != null) Satellites.Remove(item);
 
-                    // osveži i observatorije / lookups ako je potrebno
                     LoadObservatories();
                 }
                 else
                 {
-                    // server je javio da nije našao satelit
                     MessageBox.Show("Satellite not found on server (already deleted?). Refreshing list.",
                                     "Delete", MessageBoxButton.OK, MessageBoxImage.Warning);
-                    // osveži da bude sigurno
                     LoadObservatories();
                 }
             }
             catch (Exception ex)
             {
                 MessageBox.Show($"Failed to delete satellite: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-                // opcionalno: osveži sa servera da se sanira stanje
-                try { LoadObservatories(); } catch { /* ignore */ }
+                try { LoadObservatories(); } catch {  }
             }
         }
 

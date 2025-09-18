@@ -7,8 +7,8 @@ namespace Client.ViewModel.Commands
     {
         private readonly ObservatoryClient _client;
         private readonly ObservatoryDto _toCreate;
-        private readonly Action<ObservatoryDto> _applyAddToUi;    // what VM should do to add the created item
-        private readonly Action<Guid> _applyRemoveFromUi;        // what VM should do to remove (undo)
+        private readonly Action<ObservatoryDto> _applyAddToUi;
+        private readonly Action<Guid> _applyRemoveFromUi;
         private ObservatoryDto _created;
 
         public CreateObservatoryCommand(ObservatoryClient client,

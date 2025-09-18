@@ -21,7 +21,6 @@
         <!-- Top Buttons -->
         <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="8">
             <Button Content="Refresh" Command="{Binding RefreshCommand}" Margin="4"/>
-            <Button Content="Add Dummy" Command="{Binding AddCommand}" Margin="4"/>
             <Button Content="Add Observatory" Command="{Binding AddNewCommand}" Margin="4"/>
             <Button Content="Add Satellite" Command="{Binding AddSatellite}" Margin="4"/>
 

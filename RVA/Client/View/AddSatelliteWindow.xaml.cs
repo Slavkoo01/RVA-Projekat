@@ -1,7 +1,5 @@
 ﻿using Client.ViewModels;
 using Common.Dtos;
-using System;
-using System.Collections.Generic;
 using System.Windows;
 
 namespace Client.View
@@ -25,13 +23,9 @@ namespace Client.View
 
         private void AddSatelliteWindow_Loaded(object sender, RoutedEventArgs e)
         {
-            // ensure default timestamp
             if (_vm.Timestamp == default) _vm.Timestamp = DateTime.Now;
         }
 
-        /// <summary>
-        /// Populate combos before showing. Call from MainViewModel.
-        /// </summary>
         public void SetLookups(IEnumerable<TelescopeDto> telescopes, IEnumerable<LocationDto> locations)
         {
             _vm.SetLookups(telescopes, locations);
@@ -56,10 +50,6 @@ namespace Client.View
             DialogResult = false;
             Close();
         }
-
-        // ---------------------
-        // Compatibility wrappers
-        // ---------------------
 
         // Telescope wrappers
         public bool UseExistingTelescope

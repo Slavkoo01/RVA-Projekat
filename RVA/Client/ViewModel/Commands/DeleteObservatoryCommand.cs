@@ -7,7 +7,7 @@ namespace Client.ViewModel.Commands
     {
         private readonly ObservatoryClient _client;
         private readonly Guid _idToDelete;
-        private readonly ObservatoryDto _backupDto; // snapshot so we can recreate on undo
+        private readonly ObservatoryDto _backupDto;
         private readonly Action<Guid> _applyRemoveFromUi;
         private readonly Action<ObservatoryDto> _applyRestoreToUi;
 

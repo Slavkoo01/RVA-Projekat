@@ -1,6 +1,5 @@
 ﻿using Common.Dtos;
 using Common.Enums;
-using System;
 
 namespace Client.ViewModels
 {
@@ -18,8 +17,6 @@ namespace Client.ViewModels
         public string ObservedObject => Dto.ObservedObject;
         public DateTime ObservationDate => Dto.ObservationDate;
         public ObservatoryState State => Dto.State;
-
-        // These will be filled by MainViewModel when loading data
         public string TelescopeLabel { get; set; }
         public string LocationDisplay { get; set; }
     }

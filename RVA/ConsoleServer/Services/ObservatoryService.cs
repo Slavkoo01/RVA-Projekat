@@ -55,7 +55,6 @@ namespace ConsoleServer.Services
                 var satStrategy = _satelitePicker.Choose();
                 _sateliteRepo = new SateliteRepository(satStrategy);
 
-                // --- NEW: force initial load of satellites so file is read now (avoids "repo never used" problem) ---
                 try
                 {
                     var loadedSats = _sateliteRepo.GetAll();
@@ -63,7 +62,6 @@ namespace ConsoleServer.Services
                 }
                 catch (Exception exLoad)
                 {
-                    // Log but don't throw further — still allow service to start
                     Logger.ServerWarn($"Could not preload satellites from repository: {exLoad.Message}");
                 }
 
@@ -205,7 +203,6 @@ namespace ConsoleServer.Services
 
                 lock (_sync)
                 {
-                    // --- telescope: try find existing by label (case-insensitive) ---
                     TelescopeDto telescopeToUse = null;
                     var label = result.TelescopeToCreate?.Label;
                     if (!string.IsNullOrWhiteSpace(label))
@@ -216,11 +213,9 @@ namespace ConsoleServer.Services
 
                     if (telescopeToUse == null && result.TelescopeToCreate != null)
                     {
-                        // create new telescope
                         telescopeToUse = CreateTelescope(result.TelescopeToCreate);
                     }
 
-                    // --- location: try find existing by coordinates (small tolerance) ---
                     LocationDto locationToUse = null;
                     var newLoc = result.LocationToCreate;
                     if (newLoc != null)
@@ -235,17 +230,14 @@ namespace ConsoleServer.Services
                         }
                     }
 
-                    // --- persist/ensure satellite is stored in satellite repo ---
                     SatelliteDto savedSatellite = null;
                     try
                     {
-                        // Try by SatelliteId first
                         if (sat.SatelliteId != Guid.Empty)
                         {
                             savedSatellite = _sateliteRepo.GetById(sat.SatelliteId);
                         }
 
-                        // If not found by id, try by Designation (case-insensitive)
                         if (savedSatellite == null && !string.IsNullOrWhiteSpace(sat.Designation))
                         {
                             savedSatellite = _sateliteRepo.GetAll()
@@ -254,7 +246,6 @@ namespace ConsoleServer.Services
 
                         if (savedSatellite == null)
                         {
-                            // new satellite -> ensure id and save
                             if (sat.SatelliteId == Guid.Empty) sat.SatelliteId = Guid.NewGuid();
 
                             var toAdd = new SatelliteDto
@@ -276,7 +267,6 @@ namespace ConsoleServer.Services
                         }
                         else
                         {
-                            // update existing satellite fields with incoming values (non-destructive)
                             var needUpdate = false;
                             if (!string.Equals(savedSatellite.Designation, sat.Designation, StringComparison.Ordinal))
                             {
@@ -312,7 +302,6 @@ namespace ConsoleServer.Services
                             }
                         }
 
-                        // --- NEW: keep in-memory static list in sync for quick UI/debug display ---
                         try
                         {
                             if (savedSatellite != null)
@@ -323,7 +312,6 @@ namespace ConsoleServer.Services
                                         .FirstOrDefault(x => x.SatelliteId == savedSatellite.SatelliteId);
                                     if (existing == null)
                                     {
-                                        // add a copy to avoid accidental shared references
                                         var copy = new SatelliteDto
                                         {
                                             SatelliteId = savedSatellite.SatelliteId,
@@ -338,7 +326,6 @@ namespace ConsoleServer.Services
                                     }
                                     else
                                     {
-                                        // update fields
                                         existing.Designation = savedSatellite.Designation;
                                         existing.Position = savedSatellite.Position;
                                         existing.Altitude = savedSatellite.Altitude;
@@ -357,18 +344,14 @@ namespace ConsoleServer.Services
                     catch (Exception exSat)
                     {
                         Logger.ServerWarn($"Failed to persist satellite data: {exSat.Message}");
-                        // continue — we still want to create the observatory even if satellite persistence failed
                     }
 
-                    // --- finalize observatory, point to chosen telescope/location ---
                     var obsDto = result.Observatory;
                     if (telescopeToUse != null) obsDto.TelescopeId = telescopeToUse.TelescopeId;
                     if (locationToUse != null) obsDto.LocationId = locationToUse.LocationId;
 
-                    // create observatory (uses repo + Save)
                     var created = CreateObservatory(obsDto);
 
-                    // update reverse references on created telescope/location
                     if (telescopeToUse != null)
                     {
                         if (telescopeToUse.Observatories == null) telescopeToUse.Observatories = new List<Guid>();
@@ -447,7 +430,6 @@ namespace ConsoleServer.Services
             }
         }
 
-        // --- Correct implementations using the right repositories ---
         public List<TelescopeDto> GetAllTelescopes()
         {
             try
@@ -488,7 +470,6 @@ namespace ConsoleServer.Services
                 {
                     if (dto.TelescopeId == Guid.Empty) dto.TelescopeId = Guid.NewGuid();
 
-                    // optionally ensure required fields
                     if (string.IsNullOrWhiteSpace(dto.Label)) dto.Label = $"Telescope-{dto.TelescopeId}";
 
                     _telescopeRepo.Add(dto);
@@ -541,7 +522,6 @@ namespace ConsoleServer.Services
                 {
                     if (dto.Id == Guid.Empty) dto.Id = Guid.NewGuid();
 
-                    // Ensure referenced telescope/location exist - log warning if not
                     var telExists = _telescopeRepo.GetById(dto.TelescopeId) != null;
                     var locExists = _locationRepo.GetById(dto.LocationId) != null;
 
@@ -555,7 +535,6 @@ namespace ConsoleServer.Services
                         Logger.ServerWarn($"CreateObservatory: referenced LocationId {dto.LocationId} not found. Observatory will still be created.");
                     }
 
-                    // set sensible defaults if needed
                     if (dto.ObservationDate == DateTime.MinValue) dto.ObservationDate = DateTime.Now;
                     _repo.Add(dto);
                     _repo.Save();

@@ -6,11 +6,11 @@ namespace Client.ViewModel.Commands
     public class AdvanceStateCommand : IAppCommand
     {
         private readonly Guid _id;
-        private readonly ObservatoryClient _client; // ili interfejs IObservatoryService
-        private readonly Action<ObservatoryDto> _applyResult;   // kako VM treba primeniti rezultat
-        private readonly Action<ObservatoryDto> _applyUndo;     // kako VM treba vratiti stare podatke
+        private readonly ObservatoryClient _client;
+        private readonly Action<ObservatoryDto> _applyResult;
+        private readonly Action<ObservatoryDto> _applyUndo;
 
-        private ObservatoryDto _before; // čuvamo za undo
+        private ObservatoryDto _before;
 
         public AdvanceStateCommand(Guid id,
                                    ObservatoryClient client,
@@ -27,16 +27,14 @@ namespace Client.ViewModel.Commands
 
         public void Execute()
         {
-            // preuzmi trenutni obs (server ili lokalno)
-            _before = _client.GetAll().FirstOrDefault(o => o.Id == _id); // jednostavan snapshot
-            var updated = _client.AdvanceState(_id); // poziv serveru
+            _before = _client.GetAll().FirstOrDefault(o => o.Id == _id);
+            var updated = _client.AdvanceState(_id);
             if (updated != null) _applyResult(updated);
         }
 
         public void Undo()
         {
             if (_before == null) return;
-            // vratimo stanje na serveru (pretpostavka da Update radi restore)
             var restored = _client.Update(_before);
             if (restored != null) _applyUndo(restored);
         }

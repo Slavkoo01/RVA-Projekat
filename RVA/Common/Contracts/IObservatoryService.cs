@@ -39,9 +39,6 @@ namespace Common.Contracts
         [OperationContract]
         ObservatoryDto CreateObservatory(ObservatoryDto dto);
 
-        // -----------------------
-        // Satellites (NEW ops)
-        // -----------------------
         [OperationContract]
         List<SatelliteDto> GetAllSatellites();
 
@@ -57,7 +54,6 @@ namespace Common.Contracts
         [OperationContract]
         bool DeleteSatellite(Guid id);
 
-        // Backwards-compatible / convenience
         [OperationContract]
         void AddSatelliteObservation(SatelliteObservationDto observation, SatelliteDto satellite);
     }

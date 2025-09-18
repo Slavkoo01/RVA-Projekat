@@ -313,12 +313,10 @@ namespace Client.ViewModel.Helper
             return null;
         }
 
-        // Validate single property
         public void ValidateProperty(string propertyName)
         {
             if (string.IsNullOrEmpty(propertyName)) return;
 
-            // remove previous errors for this specific key
             _errors.TryRemove(propertyName, out _);
 
             var errors = new List<string>();
@@ -339,7 +337,6 @@ namespace Client.ViewModel.Helper
                     break;
 
                 case nameof(TelescopeId):
-                    // If using existing telescope -> ensure TelescopeId set
                     if (UseExistingTelescope)
                     {
                         if (TelescopeId == Guid.Empty)
@@ -348,7 +345,6 @@ namespace Client.ViewModel.Helper
                     break;
 
                 case nameof(UseExistingTelescope):
-                    // If we are in "create new" mode there are no errors here; otherwise ensure existing id present
                     if (UseExistingTelescope)
                     {
                         if (TelescopeId == Guid.Empty)
@@ -356,7 +352,6 @@ namespace Client.ViewModel.Helper
                     }
                     else
                     {
-                        // in create-new mode we require label + precision; attach errors to the specific properties below too
                         if (string.IsNullOrWhiteSpace(NewTelescopeLabel))
                             errors.Add("New telescope label is required.");
                         if (!double.TryParse(NewTelescopePrecision, NumberStyles.Float, CultureInfo.InvariantCulture, out var p))
@@ -440,7 +435,6 @@ namespace Client.ViewModel.Helper
             }
             else
             {
-                // remove if exists
                 _errors.TryRemove(propertyName, out _);
                 RaiseErrorsChanged(propertyName);
             }

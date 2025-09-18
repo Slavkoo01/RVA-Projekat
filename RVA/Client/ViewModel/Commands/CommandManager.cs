@@ -1,14 +1,10 @@
-﻿using System;
-using System.Collections.Generic;
-
-namespace Client.ViewModel.Commands
+﻿namespace Client.ViewModel.Commands
 {
     public class CommandManager
     {
         private readonly Stack<IAppCommand> _undo = new();
         private readonly Stack<IAppCommand> _redo = new();
 
-        /// <summary>Posmatračke prijave za promenu stanja (CanUndo/CanRedo).</summary>
         public event Action? StateChanged;
 
         public void ExecuteCommand(IAppCommand cmd)

@@ -6,7 +6,6 @@ namespace ConsoleServer.DataStore.Mapper
 {
     public class SatelliteCsvMapper : ICsvMapper<SatelliteDto>
     {
-        // Redosled kolona: polja iz SatelliteObservationDto, pa polja iz SatelliteDto
         public string Header => "Target,Timestamp,Telescope,SatelliteId,Designation,Position,Altitude";
 
         public SatelliteDto FromCsv(string[] parts)
@@ -18,7 +17,6 @@ namespace ConsoleServer.DataStore.Mapper
 
             var target = Get(0);
 
-            // pokušaj parsiranja ISO 8601 ("o") pa fallback na opšte parsiranje
             var timestampStr = Get(1);
             DateTime timestamp = DateTime.MinValue;
             if (!string.IsNullOrEmpty(timestampStr))
@@ -26,7 +24,7 @@ namespace ConsoleServer.DataStore.Mapper
                 if (!DateTime.TryParseExact(timestampStr, "o", CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out timestamp)
                     && !DateTime.TryParse(timestampStr, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out timestamp))
                 {
-                    timestamp = DateTime.MinValue; // default ako ne može da se parsira
+                    timestamp = DateTime.MinValue;
                 }
             }
 
@@ -58,7 +56,6 @@ namespace ConsoleServer.DataStore.Mapper
         {
             if (entity == null) throw new ArgumentNullException(nameof(entity));
 
-            // Timestamp u "round-trip" ISO 8601 formatu ako nije default
             var timestampStr = entity.Timestamp != DateTime.MinValue
                 ? entity.Timestamp.ToString("o", CultureInfo.InvariantCulture)
                 : string.Empty;
@@ -77,7 +74,6 @@ namespace ConsoleServer.DataStore.Mapper
             return string.Join(",", parts);
         }
 
-        // Ako polje je quoted CSV (npr. "some, text") -> izbaci spoljne navodnike i zameni "" sa "
         private static string Unescape(string s)
         {
             if (string.IsNullOrEmpty(s)) return string.Empty;
@@ -89,7 +85,6 @@ namespace ConsoleServer.DataStore.Mapper
             return s;
         }
 
-        // Ako polje sadrži zarez, navodnik ili novi red, obavezno ga stavimo u navodnike i dvostruko escapujemo "
         private static string Escape(string s)
         {
             if (s == null) return string.Empty;
