@@ -5,43 +5,49 @@
     <Language>CSharp</Language>
     <Entities>
       <Entity type="Class">
-        <Name>Observatory</Name>
+        <Name>ObservatoryDto</Name>
         <Access>Public</Access>
-        <Location left="671" top="61" />
+        <Location left="2743" top="1966" />
         <Size width="162" height="216" />
         <Collapsed>False</Collapsed>
         <Member type="Field">private string name</Member>
         <Member type="Field">private string observedObject</Member>
         <Member type="Field">private DateTime observationDate</Member>
-        <Member type="Field">public Telescope utilizedTelescope</Member>
-        <Member type="Field">public Location observatoryLocation</Member>
+        <Member type="Field">public Guid utilizedTelescopeId</Member>
+        <Member type="Field">public Guid observatoryLocationId</Member>
+        <Member type="Field">public Guid Id</Member>
+        <Member type="Field">public ObservatoryState State</Member>
         <Modifier>None</Modifier>
       </Entity>
       <Entity type="Class">
-        <Name>Telescope</Name>
+        <Name>TelescopeDto</Name>
         <Access>Public</Access>
-        <Location left="366" top="61" />
+        <Location left="2436" top="1966" />
         <Size width="162" height="216" />
         <Collapsed>False</Collapsed>
         <Member type="Field">private TelescopeType type</Member>
         <Member type="Field">private string label</Member>
         <Member type="Field">private double precision</Member>
+        <Member type="Field">public List&lt;Guid&gt; Observatoris</Member>
+        <Member type="Field">public double Precision</Member>
         <Modifier>None</Modifier>
       </Entity>
       <Entity type="Class">
-        <Name>Location</Name>
+        <Name>LocationDto</Name>
         <Access>Public</Access>
-        <Location left="986" top="61" />
+        <Location left="3056" top="1966" />
         <Size width="162" height="216" />
         <Collapsed>False</Collapsed>
         <Member type="Field">private double latitude</Member>
         <Member type="Field">private double longitude</Member>
+        <Member type="Field">public Guid LocationId</Member>
+        <Member type="Field">public List&lt;Guid&gt; Observatories</Member>
         <Modifier>None</Modifier>
       </Entity>
       <Entity type="Class">
         <Name>SatelliteObservation</Name>
         <Access>Public</Access>
-        <Location left="673" top="325" />
+        <Location left="2743" top="2230" />
         <Size width="162" height="216" />
         <Collapsed>False</Collapsed>
         <Member type="Field">protected string target</Member>
@@ -50,12 +56,13 @@
         <Modifier>Abstract</Modifier>
       </Entity>
       <Entity type="Class">
-        <Name>Satellite</Name>
+        <Name>SatelliteDto</Name>
         <Access>Public</Access>
-        <Location left="986" top="325" />
+        <Location left="3056" top="2230" />
         <Size width="162" height="216" />
         <Collapsed>False</Collapsed>
         <Member type="Field">private string designation</Member>
+        <Member type="Field">public Guid SateliteId</Member>
         <Member type="Field">private string position</Member>
         <Member type="Field">private double altitude</Member>
         <Modifier>None</Modifier>
@@ -71,18 +78,653 @@ ostale su pomocne
 LiveCharts2 grafikon - Basic Polar
 
 Na prikazu svih zadataka osmatranja, omogućiti prikaz i osmatranja koji su realizovani koristeći satelit</Text>
-        <Location left="124" top="325" />
+        <Location left="10" top="10" />
         <Size width="404" height="184" />
       </Entity>
       <Entity type="Enum">
         <Name>TelescopeType</Name>
         <Access>Public</Access>
-        <Location left="171" top="61" />
+        <Location left="2782" top="1567" />
         <Size width="162" height="216" />
         <Collapsed>False</Collapsed>
         <Value>REFRACTING</Value>
         <Value>REFLECTING</Value>
         <Value>CATADIOPTRIC</Value>
+      </Entity>
+      <Entity type="Interface">
+        <Name>ISatelliteAdapter</Name>
+        <Access>Public</Access>
+        <Location left="3418" top="986" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Member type="Method">ObservatoryDto ToObservatoryDto()</Member>
+        <Member type="Method">AdapterResult ToResult()</Member>
+      </Entity>
+      <Entity type="Class">
+        <Name>SateliteAdapter</Name>
+        <Access>Public</Access>
+        <Location left="3434" top="1567" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Modifier>None</Modifier>
+      </Entity>
+      <Entity type="Class">
+        <Name>AdapterResults</Name>
+        <Access>Public</Access>
+        <Location left="3213" top="1567" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Member type="Property">public int ObservatoryDto { get; set; }</Member>
+        <Member type="Property">public int LocationDto { get; set; }</Member>
+        <Member type="Property">public int TelescopDto { get; set; }</Member>
+        <Modifier>None</Modifier>
+      </Entity>
+      <Entity type="Enum">
+        <Name>ObservatoryState</Name>
+        <Access>Public</Access>
+        <Location left="815" top="1347" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Value>ACTIVE</Value>
+        <Value>SPECIAL_MISSION</Value>
+        <Value>EQUIPMENT_CALIBRATION</Value>
+        <Value>INACTIVE</Value>
+      </Entity>
+      <Entity type="Interface">
+        <Name>IObservatoryService</Name>
+        <Access>Public</Access>
+        <Location left="3202" top="986" />
+        <Size width="162" height="299" />
+        <Collapsed>False</Collapsed>
+        <Member type="Method">List&lt;ObservatoryDto&gt; GetAll()</Member>
+        <Member type="Method">List&lt;TelescopeDto&gt; GetAllTelescopes()</Member>
+        <Member type="Method">List&lt;LocationDto&gt; GetAllLocations()</Member>
+        <Member type="Method">List&lt;Observatory&gt; Search(string query)</Member>
+        <Member type="Method">ObservatoryDto Add(ObservatoryDto dto)</Member>
+        <Member type="Method">ObservatoryDto Update(Observatory dto)</Member>
+        <Member type="Method">bool Delete(Guid id)</Member>
+        <Member type="Method">ObservatoryDto AdvanceState(Guid id)</Member>
+        <Member type="Method">TelescopDto CreateTelescop(TelescopDto dto)</Member>
+        <Member type="Method">LocationDto CreateLocation(LocationDto dto)</Member>
+        <Member type="Method">List&lt;SateliteDtop&gt; GetAllSatelites()</Member>
+        <Member type="Method">SateliteDto GetSateliteByDto(Guid id)</Member>
+        <Member type="Method">SateliteDto UpdateSatelite(SateliteDto dto)</Member>
+        <Member type="Method">void AddSateliteObservation(SateliteObservationDto observation, SateliteDtop satelite)</Member>
+      </Entity>
+      <Entity type="Class">
+        <Name>Logger</Name>
+        <Access>Public</Access>
+        <Location left="2960" top="986" />
+        <Size width="162" height="281" />
+        <Collapsed>False</Collapsed>
+        <Member type="Field">ILog _serverLog</Member>
+        <Member type="Field">ILog _clientLog</Member>
+        <Member type="Method">public static void ServerDebug()</Member>
+        <Member type="Method">public static void ServerWarn(string msg)</Member>
+        <Member type="Method">public static void ServerInfo(string msg)</Member>
+        <Member type="Method">public static void ServerError(string msg)</Member>
+        <Member type="Method">public static void ServerFatal(string msg)</Member>
+        <Member type="Method">public static void ClientDebug(string msg)</Member>
+        <Member type="Method">public static void ClientInfo(string msg)</Member>
+        <Member type="Method">public static void ClientError(string msg)</Member>
+        <Member type="Method">public static void ClientFatal(string msg)</Member>
+        <Member type="Method">public static void ClientWarn(string msg)</Member>
+        <Modifier>None</Modifier>
+      </Entity>
+      <Entity type="Comment">
+        <Text>Common
+</Text>
+        <Location left="2698" top="722" />
+        <Size width="160" height="75" />
+      </Entity>
+      <Entity type="Interface">
+        <Name>IStrategyPicker&lt;T&gt;</Name>
+        <Access>Public</Access>
+        <Location left="509" top="1917" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Member type="Method">IDataStoreStrategy&lt;T&gt; Choose()</Member>
+      </Entity>
+      <Entity type="Class">
+        <Name>LocationStrategyPicker&lt;LocationDto&gt;</Name>
+        <Access>Public</Access>
+        <Location left="128" top="2368" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Modifier>None</Modifier>
+      </Entity>
+      <Entity type="Class">
+        <Name>ObservationStrategyPicker&lt;ObservationDto&gt;</Name>
+        <Access>Public</Access>
+        <Location left="389" top="2368" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Modifier>None</Modifier>
+      </Entity>
+      <Entity type="Class">
+        <Name>SateliteStategyPicker&lt;SateliteDto&gt;</Name>
+        <Access>Public</Access>
+        <Location left="642" top="2368" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Modifier>None</Modifier>
+      </Entity>
+      <Entity type="Class">
+        <Name>TelecopStrategyPicker&lt;TelescopDto&gt;</Name>
+        <Access>Public</Access>
+        <Location left="896" top="2372" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Modifier>None</Modifier>
+      </Entity>
+      <Entity type="Interface">
+        <Name>ICsvMapper&lt;T&gt;</Name>
+        <Access>Public</Access>
+        <Location left="514" top="2671" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Member type="Method">T FromCsv(string[] parts)</Member>
+        <Member type="Method">string ToCsv(T entity)</Member>
+        <Member type="Method">string Header()</Member>
+      </Entity>
+      <Entity type="Class">
+        <Name>LocationCsvMapper</Name>
+        <Access>Public</Access>
+        <Location left="128" top="2972" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Modifier>None</Modifier>
+      </Entity>
+      <Entity type="Class">
+        <Name>ObservatoryCsvMapper</Name>
+        <Access>Public</Access>
+        <Location left="389" top="2968" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Modifier>None</Modifier>
+      </Entity>
+      <Entity type="Class">
+        <Name>SateliteCvsMapper</Name>
+        <Access>Public</Access>
+        <Location left="619" top="2968" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Modifier>None</Modifier>
+      </Entity>
+      <Entity type="Class">
+        <Name>TelescopCsvMapper</Name>
+        <Access>Public</Access>
+        <Location left="896" top="2968" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Modifier>None</Modifier>
+      </Entity>
+      <Entity type="Interface">
+        <Name>IDataStoreStrategy&lt;T&gt;</Name>
+        <Access>Public</Access>
+        <Location left="1573" top="2698" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Member type="Method">List&lt;T&gt; Load()</Member>
+        <Member type="Method">void Save(List&lt;T&gt; data)</Member>
+      </Entity>
+      <Entity type="Class">
+        <Name>CsvDataStore</Name>
+        <Access>Public</Access>
+        <Location left="1254" top="2968" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Modifier>None</Modifier>
+      </Entity>
+      <Entity type="Class">
+        <Name>JsonDataStore</Name>
+        <Access>Public</Access>
+        <Location left="1569" top="2968" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Modifier>None</Modifier>
+      </Entity>
+      <Entity type="Class">
+        <Name>XMLDataStore</Name>
+        <Access>Public</Access>
+        <Location left="1894" top="2968" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Modifier>None</Modifier>
+      </Entity>
+      <Entity type="Interface">
+        <Name>IRepository&lt;T&gt;</Name>
+        <Access>Public</Access>
+        <Location left="1555" top="1920" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Member type="Method">List&lt;T&gt; GetAll()</Member>
+        <Member type="Method">T GetById(Guid id)</Member>
+        <Member type="Method">void Add(T entity)</Member>
+        <Member type="Method">void Update(T entity)</Member>
+        <Member type="Method">void Delete(Guid id)</Member>
+        <Member type="Method">void Save()</Member>
+      </Entity>
+      <Entity type="Class">
+        <Name>Lists</Name>
+        <Access>Public</Access>
+        <Location left="1769" top="1920" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Member type="Property">public static List&lt;ObservatoryDto&gt; observatoryDtos { get; set; }</Member>
+        <Member type="Property">public static List&lt;LocationDto&gt; locationDtos { get; set; }</Member>
+        <Member type="Property">public static List&lt;SatelliteDto&gt; satelliteDtos { get; set; }</Member>
+        <Member type="Property">public static List&lt;TelescopeDto&gt; telescopeDtos { get; set; }</Member>
+        <Modifier>None</Modifier>
+      </Entity>
+      <Entity type="Class">
+        <Name>ObservatoryRepository</Name>
+        <Access>Public</Access>
+        <Location left="1216" top="2381" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Member type="Field">private readonly IDataStoreStrategy&lt;ObservatoryDto&gt; _strategy</Member>
+        <Member type="Field">private readonly List&lt;ObservatoryDto&gt; _data</Member>
+        <Member type="Constructor">public ObservatoryRepository()</Member>
+        <Modifier>None</Modifier>
+      </Entity>
+      <Entity type="Class">
+        <Name>LocationRepository</Name>
+        <Access>Public</Access>
+        <Location left="1457" top="2381" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Member type="Field">private readonly IDataStoreStrategy&lt;LocationDto&gt; _strategy</Member>
+        <Member type="Field">private readonly List&lt;LocationDto&gt; _data</Member>
+        <Modifier>None</Modifier>
+      </Entity>
+      <Entity type="Class">
+        <Name>SatelliteRepository</Name>
+        <Access>Public</Access>
+        <Location left="1689" top="2381" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Member type="Field">private readonly IDataStoreStrategy&lt;SatelliteDto&gt; _strategy</Member>
+        <Member type="Field">private readonly List&lt;SatelliteDto&gt; _data</Member>
+        <Modifier>None</Modifier>
+      </Entity>
+      <Entity type="Class">
+        <Name>TelescopRepository</Name>
+        <Access>Public</Access>
+        <Location left="1894" top="2381" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Member type="Field">private readonly IDataStoreStrategy&lt;TelescopDto&gt; _strategy</Member>
+        <Member type="Field">private readonly List&lt;TelescopDto&gt; _data</Member>
+        <Modifier>None</Modifier>
+      </Entity>
+      <Entity type="Class">
+        <Name>ObservationService</Name>
+        <Access>Public</Access>
+        <Location left="1079" top="1347" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Member type="Field">private readonly IRepository&lt;ObservatoryDto&gt; _repo</Member>
+        <Member type="Field">private readonly IRepository&lt;TelescopeDto&gt; _telescopeRepo</Member>
+        <Member type="Field">private readonly IRepository&lt;LocationDto&gt; _locationRepo</Member>
+        <Member type="Field">private readonly IRepository&lt;SatelliteDto&gt; _sateliteRepo</Member>
+        <Member type="Field">private readonly IStrategyPicker&lt;ObservatoryDto&gt; _picker</Member>
+        <Member type="Field">private readonly IStrategyPicker&lt;TelescopeDto&gt; _telescopePicker</Member>
+        <Member type="Field">private readonly IStrategyPicker&lt;LocationDto&gt; _locationPicker</Member>
+        <Member type="Field">private readonly IStrategyPicker&lt;SatelliteDto&gt; _satelitePicker</Member>
+        <Modifier>None</Modifier>
+      </Entity>
+      <Entity type="Comment">
+        <Text>ConsoleServer
+</Text>
+        <Location left="727" top="746" />
+        <Size width="160" height="75" />
+      </Entity>
+      <Entity type="Class">
+        <Name>ServiceManager</Name>
+        <Access>Public</Access>
+        <Location left="1079" top="1045" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Member type="Field">private ServiceHost _host</Member>
+        <Member type="Method">public void Start()</Member>
+        <Member type="Method">public void Dispose()</Member>
+        <Member type="Method">public void Stop()</Member>
+        <Modifier>None</Modifier>
+      </Entity>
+      <Entity type="Interface">
+        <Name>IDisposable</Name>
+        <Access>Public</Access>
+        <Location left="727" top="1045" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+      </Entity>
+      <Entity type="Comment">
+        <Text>
+&lt;--- Singleton</Text>
+        <Location left="1270" top="1411" />
+        <Size width="160" height="75" />
+      </Entity>
+      <Entity type="Class">
+        <Name>Program</Name>
+        <Access>Public</Access>
+        <Location left="1079" top="746" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Modifier>None</Modifier>
+      </Entity>
+      <Entity type="Comment">
+        <Text>Client
+</Text>
+        <Location left="4384" top="617" />
+        <Size width="160" height="75" />
+      </Entity>
+      <Entity type="Class">
+        <Name>ObservatoryClient</Name>
+        <Access>Public</Access>
+        <Location left="4384" top="1015" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Member type="Field">private readonly ChannelFactory&lt;IObservatoryService&gt; _factory</Member>
+        <Member type="Field">private readonly IObservatoryService _proxy</Member>
+        <Member type="Constructor">public ObservatoryClient()</Member>
+        <Modifier>None</Modifier>
+      </Entity>
+      <Entity type="Interface">
+        <Name>IDisposable</Name>
+        <Access>Public</Access>
+        <Location left="4384" top="736" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+      </Entity>
+      <Entity type="Interface">
+        <Name>IAppCommand</Name>
+        <Access>Public</Access>
+        <Location left="5239" top="2352" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Member type="Method">void Execute()</Member>
+        <Member type="Method">void Undo()</Member>
+        <Member type="Property">string Name { get; set; }</Member>
+      </Entity>
+      <Entity type="Class">
+        <Name>CommandManager</Name>
+        <Access>Public</Access>
+        <Location left="5603" top="2352" />
+        <Size width="162" height="230" />
+        <Collapsed>False</Collapsed>
+        <Member type="Field">private readonly Stack&lt;IAppCommand&gt; _undo</Member>
+        <Member type="Field">private readonly Stack&lt;IAppCommand&gt; _redo</Member>
+        <Member type="Field">public Action StateChanged</Member>
+        <Member type="Method">public void ExecuteCommand(IAppCommand cmd)</Member>
+        <Member type="Method">public void Undo()</Member>
+        <Member type="Method">public void Redo()</Member>
+        <Member type="Method">public bool CanUndo()</Member>
+        <Member type="Method">public bool CanRedo()</Member>
+        <Member type="Method">public void Clear()</Member>
+        <Modifier>None</Modifier>
+      </Entity>
+      <Entity type="Class">
+        <Name>AdvancedStateCommand</Name>
+        <Access>Public</Access>
+        <Location left="5055" top="2645" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Member type="Field">private readonly ObservatoryClient _client</Member>
+        <Member type="Field">private readonly Guid _id</Member>
+        <Member type="Field">private readonly Action&lt;ObservatoryDto&gt; _applyUndo</Member>
+        <Member type="Field">private readonly Action&lt;ObservatoryDto&gt; _applyResult</Member>
+        <Member type="Constructor">public AdvancedStateCommand()</Member>
+        <Modifier>None</Modifier>
+      </Entity>
+      <Entity type="Class">
+        <Name>CreateObservatoryCommand</Name>
+        <Access>Public</Access>
+        <Location left="5324" top="2645" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Member type="Field">private readonly ObservatoryClient _client</Member>
+        <Member type="Field">private ObservatoryDto _toCreate</Member>
+        <Member type="Field">private readonly Action&lt;ObservatoryDto&gt; _applyAddtoUi</Member>
+        <Member type="Field">private readonly Action&lt;Guid&gt; _applyRemoveFromUi</Member>
+        <Member type="Constructor">public CreateObservatoryCommand()</Member>
+        <Modifier>None</Modifier>
+      </Entity>
+      <Entity type="Class">
+        <Name>DeleteObservatoriesCommand</Name>
+        <Access>Public</Access>
+        <Location left="5603" top="2645" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Member type="Field">private readonly ObservatoryClient _client</Member>
+        <Member type="Field">private readonly Guid _idToDelete</Member>
+        <Member type="Field">private readonly ObservationDto _backupDto</Member>
+        <Member type="Field">private readonly Action&lt;ObservatoryDto&gt; _applyRemoveFromUi</Member>
+        <Member type="Field">private readonly Action&lt;ObservatoryDto&gt; _applyResult</Member>
+        <Member type="Constructor">public DeleteObservatoriesCommand()</Member>
+        <Modifier>None</Modifier>
+      </Entity>
+      <Entity type="Class">
+        <Name>UpdateCommand</Name>
+        <Access>Public</Access>
+        <Location left="5877" top="2645" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Member type="Field">private readonly ObservatoryClient _client</Member>
+        <Member type="Field">private readonly Guid _id</Member>
+        <Member type="Field">private readonly ObservatoryDto _before</Member>
+        <Member type="Field">private readonly ObservatoryDto _after</Member>
+        <Member type="Field">private readonly Action&lt;ObservatoryDto&gt; _applyAfterToUi</Member>
+        <Member type="Field">private readonly Action&lt;ObservatoryDto&gt; _applyBeforeToUi</Member>
+        <Member type="Constructor">public UpdateCommand()</Member>
+        <Modifier>None</Modifier>
+      </Entity>
+      <Entity type="Interface">
+        <Name>IValueConverter</Name>
+        <Access>Public</Access>
+        <Location left="4946" top="723" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Member type="Method">object Convert(object value, Type targetType, object parameter, CultureInfo culture)</Member>
+        <Member type="Method">object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)</Member>
+      </Entity>
+      <Entity type="Class">
+        <Name>BoolToVisibility</Name>
+        <Access>Public</Access>
+        <Location left="4805" top="1028" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Modifier>None</Modifier>
+      </Entity>
+      <Entity type="Class">
+        <Name>InverseBooleanConverter</Name>
+        <Access>Public</Access>
+        <Location left="5096" top="1028" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Modifier>None</Modifier>
+      </Entity>
+      <Entity type="Interface">
+        <Name>ICommand</Name>
+        <Access>Public</Access>
+        <Location left="5893" top="1592" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Member type="Method">bool CanExecute(object parameter)</Member>
+        <Member type="Method">void Execute(object parameter)</Member>
+      </Entity>
+      <Entity type="Class">
+        <Name>RelayCommand</Name>
+        <Access>Public</Access>
+        <Location left="5893" top="1865" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Member type="Field">private readonly Action&lt;object&gt; _execute</Member>
+        <Member type="Field">private readonly Predicate&lt;object&gt; _canExecute</Member>
+        <Modifier>None</Modifier>
+      </Entity>
+      <Entity type="Class">
+        <Name>AddSateliteViewModel</Name>
+        <Access>Public</Access>
+        <Location left="4783" top="1872" />
+        <Size width="162" height="349" />
+        <Collapsed>False</Collapsed>
+        <Member type="Field">private string _desgination</Member>
+        <Member type="Field">private string _altitudeText</Member>
+        <Member type="Field">private string _target</Member>
+        <Member type="Field">private DateTime _timestamp</Member>
+        <Member type="Field">private bool _useExistingTelescope</Member>
+        <Member type="Field">private TelescopeType _newTelescopeType</Member>
+        <Member type="Field">private bool _useExistingLocation</Member>
+        <Member type="Field">private string _newLocationLatitude</Member>
+        <Member type="Field">private string _newLocationLongitude</Member>
+        <Member type="Method">public SatelliteDto CreateSatelliteDto()</Member>
+        <Member type="Method">public List&lt;string&gt; Validate()</Member>
+        <Member type="Method">public void ValidateAll()</Member>
+        <Member type="Method">private void ValidateProperty(string propertyName)</Member>
+        <Member type="Method">private void AddError(string propertyName, string error)</Member>
+        <Member type="Method">public void SetLookups(IEnumerable&lt;TelescopeDto&gt; telescopes, IEnumerable&lt;LocationDto&gt; locations)</Member>
+        <Modifier>None</Modifier>
+      </Entity>
+      <Entity type="Interface">
+        <Name>INotifyPropertyChanged</Name>
+        <Access>Public</Access>
+        <Location left="4783" top="1579" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Member type="Method">publicPropertyChangedEventHandler PropertyChanged()</Member>
+      </Entity>
+      <Entity type="Interface">
+        <Name>INotifyDataErrorInfo</Name>
+        <Access>Public</Access>
+        <Location left="5039" top="1579" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Member type="Method">bool HasErrors()</Member>
+        <Member type="Method">EventHandler&lt;DataErrorsChangedEventArgs&gt; ErrorsChanged()</Member>
+        <Member type="Method">IEnumerable GetErrors(string? propertyName)</Member>
+      </Entity>
+      <Entity type="Class">
+        <Name>EditObservatoryViewModel</Name>
+        <Access>Public</Access>
+        <Location left="5039" top="1872" />
+        <Size width="162" height="315" />
+        <Collapsed>False</Collapsed>
+        <Member type="Field">public ObservatoryDto _dto</Member>
+        <Member type="Constructor">public EditObservatoryViewModel(ObservatoryDto dto, string mode = "Edit", bool isReadOnly = false)</Member>
+        <Member type="Property">public string Mode { get; }</Member>
+        <Member type="Property">public bool IsReadOnly { get; set; }</Member>
+        <Member type="Property">public Action&lt;ObservatoryDto&gt; OnSaved { get; set; }</Member>
+        <Member type="Property">public string Name { get; set; }</Member>
+        <Member type="Property">public string ObservedObject { get; set; }</Member>
+        <Member type="Property">public DateTime ObservationDate { get; set; }</Member>
+        <Member type="Property">public ObservationState State { get; set; }</Member>
+        <Member type="Property">public Guid TelescopId { get; set; }</Member>
+        <Member type="Property">public Guid LocationId { get; set; }</Member>
+        <Member type="Method">protected void RaiseErrorsChanged(string propertyName)</Member>
+        <Member type="Method">public void ValidateProperty(string propertyName)</Member>
+        <Member type="Method">public void ValidateAll()</Member>
+        <Modifier>None</Modifier>
+      </Entity>
+      <Entity type="Class">
+        <Name>MainViewModel</Name>
+        <Access>Public</Access>
+        <Location left="5583" top="1579" />
+        <Size width="162" height="706" />
+        <Collapsed>False</Collapsed>
+        <Member type="Field">private readonly ObservatoryClient _client</Member>
+        <Member type="Property">public ObservableCollection&lt;SatelliteDto&gt; Satellites { get; set; }</Member>
+        <Member type="Property">public RelayCommand RefreshCommand { get; set; }</Member>
+        <Member type="Property">public RelayCommand AddNewCommand { get; set; }</Member>
+        <Member type="Property">public RelayCommand ViewDetailsCommand { get; set; }</Member>
+        <Member type="Property">public RelayCommand UpdateCommand { get; set; }</Member>
+        <Member type="Property">public RelayCommand AdvanceStateCommand { get; set; }</Member>
+        <Member type="Property">public RelayCommand SearchCommand { get; set; }</Member>
+        <Member type="Property">public RelayCommand RedoCommand { get; set; }</Member>
+        <Member type="Property">public RelayCommand AddSatellite { get; set; }</Member>
+        <Member type="Property">public RelayCommand UndoCommand { get; set; }</Member>
+        <Member type="Property">private Dictionary&lt;Guid, string&gt; _locById { get; set; }</Member>
+        <Member type="Property">public RelayCommand ViewSatelliteCommand { get; set; }</Member>
+        <Member type="Property">public RelayCommand DeleteSatelliteCommand { get; set; }</Member>
+        <Member type="Property">private Dictionary&lt;Guid, string&gt; _telById { get; set; }</Member>
+        <Member type="Property">public RelayCommand EditSatelliteCommand { get; set; }</Member>
+        <Member type="Property">public ISeries[] Series { get; set; }</Member>
+        <Member type="Property">private Axis[] _xAxes { get; set; }</Member>
+        <Member type="Property">public Axis[] YAxes { get; set; }</Member>
+        <Member type="Constructor">public MainViewModel()</Member>
+        <Member type="Method">private void ShowAddSatelliteDialog()</Member>
+        <Member type="Method">public void LoadObservatories()</Member>
+        <Member type="Method">private void TryLoadSatellites()</Member>
+        <Member type="Method">private void AddNewObservatory()</Member>
+        <Member type="Method">private void ViewDetails(ObservatoryViewModel vm)</Member>
+        <Member type="Method">private void AdvanceState(Guid id)</Member>
+        <Member type="Method">private void SearchObservatories()</Member>
+        <Member type="Method">private bool MatchesQuery()</Member>
+        <Member type="Method">private void UpdateChartCounts()</Member>
+        <Member type="Method">private void DeleteSatellite(Guid id)</Member>
+        <Member type="Method">public void AddSatelliteObservationAndRefresh(SatelliteObservationDto obs, SatelliteDto sat)</Member>
+        <Member type="Method">private void RefreshAfterCommand()</Member>
+        <Member type="Method">public void ExecuteDeleteWithUndo(Guid id)</Member>
+        <Member type="Method">public void ExecuteUpdateWithUndo(ObservatoryDto original, ObservatoryDto updated)</Member>
+        <Member type="Method">private void RefreshLookupsIfNeeded(ObservatoryDto updated)</Member>
+        <Member type="Method">public void ExecuteCreateWithUndo(ObservatoryDto toCreate)</Member>
+        <Member type="Method">private ObservatoryDto CloneDto(ObservatoryDto src)</Member>
+        <Modifier>None</Modifier>
+      </Entity>
+      <Entity type="Class">
+        <Name>MainWindow</Name>
+        <Access>Public</Access>
+        <Location left="5580" top="723" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Member type="Field">private readonly MainViewModel _vm</Member>
+        <Member type="Method">private void MainWindow_Loaded(object sender, RoutedEventArgs e)</Member>
+        <Member type="Method">private void SearchTextBox_KeyDown(object sender, KeyEventArgs e)</Member>
+        <Member type="Constructor">public MainWindow()</Member>
+        <Member type="Method">private void ClearSearch_Click(object sender, RoutedEventArgs e)</Member>
+        <Modifier>None</Modifier>
+      </Entity>
+      <Entity type="Class">
+        <Name>AddSateliteWindow</Name>
+        <Access>Public</Access>
+        <Location left="5872" top="723" />
+        <Size width="162" height="298" />
+        <Collapsed>False</Collapsed>
+        <Member type="Field">private readonly AddSatelliteViewModel _vm</Member>
+        <Member type="Property">public SatelliteDto SatelliteDtoy { get; set; }</Member>
+        <Member type="Constructor">public AddSateliteWindow()</Member>
+        <Member type="Method">private void AddSatelliteWindow_Loaded(object sender, RoutedEventArgs e)</Member>
+        <Member type="Method">public void SetLookups(IEnumerable&lt;TelescopeDto&gt; telescopes, IEnumerable&lt;LocationDto&gt; locations)</Member>
+        <Member type="Method">private void Ok_Click(object sender, RoutedEventArgs e)</Member>
+        <Member type="Property">public Guid SelectedLocationId { get; set; }</Member>
+        <Member type="Property">public bool UseExistingLocation { get; set; }</Member>
+        <Member type="Property">public string NewLocationLat { get; set; }</Member>
+        <Member type="Property">public string NewLocationLon { get; set; }</Member>
+        <Member type="Property">public string NewTelescopePrecision { get; set; }</Member>
+        <Member type="Property">public string NewTelescopeLabel { get; set; }</Member>
+        <Member type="Property">public Guid SelectedTelescopeId { get; set; }</Member>
+        <Modifier>None</Modifier>
+      </Entity>
+      <Entity type="Class">
+        <Name>EditObservatoryWindow</Name>
+        <Access>Public</Access>
+        <Location left="5288" top="723" />
+        <Size width="162" height="216" />
+        <Collapsed>False</Collapsed>
+        <Member type="Constructor">public EditObservatoryWindow()</Member>
+        <Member type="Method">private void Ok_Click(object sender, RoutedEventArgs e)</Member>
+        <Member type="Method">private void Cancel_Click(object sender, RoutedEventArgs e)</Member>
+        <Member type="Method">private void FocusFirstInvalidControl(DependencyObject parent)</Member>
+        <Modifier>None</Modifier>
+      </Entity>
+      <Entity type="Comment">
+        <Text>Adapter
+Strategy
+State
+Singleton
+Command</Text>
+        <Location left="462" top="10" />
+        <Size width="160" height="155" />
       </Entity>
     </Entities>
     <Relationships>
@@ -107,6 +749,510 @@ Na prikazu svih zadataka osmatranja, omogućiti prikaz i osmatranja koji su real
         <AssociationType>Association</AssociationType>
         <StartMultiplicity>0..*</StartMultiplicity>
         <EndMultiplicity>1</EndMultiplicity>
+      </Relationship>
+      <Relationship type="Realization" first="8" second="7">
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+      </Relationship>
+      <Relationship type="Association" first="0" second="9">
+        <Label>
+        </Label>
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+        <BendPoint relativeToStartShape="True">
+          <X>2826</X>
+          <Y>1937</Y>
+        </BendPoint>
+        <BendPoint relativeToStartShape="False">
+          <X>3296</X>
+          <Y>1810</Y>
+        </BendPoint>
+        <Direction>Unidirectional</Direction>
+        <AssociationType>Association</AssociationType>
+      </Relationship>
+      <Relationship type="Dependency" first="8" second="9">
+        <Label>
+        </Label>
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+      </Relationship>
+      <Relationship type="Association" first="1" second="9">
+        <Label>
+        </Label>
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+        <BendPoint relativeToStartShape="False">
+          <X>3293</X>
+          <Y>1814</Y>
+        </BendPoint>
+        <Direction>Unidirectional</Direction>
+        <AssociationType>Association</AssociationType>
+      </Relationship>
+      <Relationship type="Association" first="2" second="9">
+        <Label>
+        </Label>
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+        <Direction>Unidirectional</Direction>
+        <AssociationType>Association</AssociationType>
+      </Relationship>
+      <Relationship type="Association" first="4" second="9">
+        <Label>
+        </Label>
+        <StartOrientation>Horizontal</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+        <BendPoint relativeToStartShape="True">
+          <X>3294</X>
+          <Y>2363</Y>
+        </BendPoint>
+        <Direction>Unidirectional</Direction>
+        <AssociationType>Association</AssociationType>
+      </Relationship>
+      <Relationship type="Realization" first="15" second="14">
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+      </Relationship>
+      <Relationship type="Realization" first="16" second="14">
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+      </Relationship>
+      <Relationship type="Realization" first="17" second="14">
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+      </Relationship>
+      <Relationship type="Realization" first="18" second="14">
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+      </Relationship>
+      <Relationship type="Realization" first="20" second="19">
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+      </Relationship>
+      <Relationship type="Realization" first="21" second="19">
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+      </Relationship>
+      <Relationship type="Realization" first="22" second="19">
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+      </Relationship>
+      <Relationship type="Realization" first="23" second="19">
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+      </Relationship>
+      <Relationship type="Dependency" first="19" second="15">
+        <Label>
+        </Label>
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+      </Relationship>
+      <Relationship type="Dependency" first="19" second="16">
+        <Label>
+        </Label>
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+      </Relationship>
+      <Relationship type="Dependency" first="19" second="17">
+        <Label>
+        </Label>
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+      </Relationship>
+      <Relationship type="Dependency" first="19" second="18">
+        <Label>
+        </Label>
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+      </Relationship>
+      <Relationship type="Realization" first="27" second="24">
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+        <BendPoint relativeToStartShape="True">
+          <X>1970</X>
+          <Y>2943</Y>
+        </BendPoint>
+      </Relationship>
+      <Relationship type="Realization" first="26" second="24">
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+      </Relationship>
+      <Relationship type="Realization" first="25" second="24">
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+        <BendPoint relativeToStartShape="True">
+          <X>1326</X>
+          <Y>2943</Y>
+        </BendPoint>
+      </Relationship>
+      <Relationship type="Realization" first="30" second="28">
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+      </Relationship>
+      <Relationship type="Realization" first="31" second="28">
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+      </Relationship>
+      <Relationship type="Realization" first="32" second="28">
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+      </Relationship>
+      <Relationship type="Realization" first="33" second="28">
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+      </Relationship>
+      <Relationship type="Dependency" first="30" second="29">
+        <Label>
+        </Label>
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+      </Relationship>
+      <Relationship type="Dependency" first="31" second="29">
+        <Label>
+        </Label>
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+      </Relationship>
+      <Relationship type="Dependency" first="32" second="29">
+        <Label>
+        </Label>
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+        <BendPoint relativeToStartShape="True">
+          <X>1772</X>
+          <Y>2351</Y>
+        </BendPoint>
+        <BendPoint relativeToStartShape="False">
+          <X>1851</X>
+          <Y>2164</Y>
+        </BendPoint>
+      </Relationship>
+      <Relationship type="Dependency" first="33" second="29">
+        <Label>
+        </Label>
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+      </Relationship>
+      <Relationship type="Association" first="24" second="30">
+        <Label>
+        </Label>
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+        <Direction>Unidirectional</Direction>
+        <AssociationType>Association</AssociationType>
+      </Relationship>
+      <Relationship type="Association" first="24" second="31">
+        <Label>
+        </Label>
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+        <Direction>Unidirectional</Direction>
+        <AssociationType>Association</AssociationType>
+      </Relationship>
+      <Relationship type="Association" first="24" second="32">
+        <Label>
+        </Label>
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+        <Direction>Unidirectional</Direction>
+        <AssociationType>Association</AssociationType>
+      </Relationship>
+      <Relationship type="Association" first="24" second="33">
+        <Label>
+        </Label>
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+        <Direction>Unidirectional</Direction>
+        <AssociationType>Association</AssociationType>
+      </Relationship>
+      <Relationship type="Dependency" first="12" second="34">
+        <Label>
+        </Label>
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+      </Relationship>
+      <Relationship type="Realization" first="34" second="11">
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+        <BendPoint relativeToStartShape="True">
+          <X>1160</X>
+          <Y>1307</Y>
+        </BendPoint>
+      </Relationship>
+      <Relationship type="Association" first="14" second="34">
+        <Label>
+        </Label>
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+        <Direction>Unidirectional</Direction>
+        <AssociationType>Association</AssociationType>
+      </Relationship>
+      <Relationship type="Association" first="28" second="34">
+        <Label>
+        </Label>
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+        <Direction>Unidirectional</Direction>
+        <AssociationType>Association</AssociationType>
+      </Relationship>
+      <Relationship type="Realization" first="36" second="37">
+        <StartOrientation>Horizontal</StartOrientation>
+        <EndOrientation>Horizontal</EndOrientation>
+        <BendPoint relativeToStartShape="True">
+          <X>1054</X>
+          <Y>1162</Y>
+        </BendPoint>
+        <BendPoint relativeToStartShape="False">
+          <X>926</X>
+          <Y>1162</Y>
+        </BendPoint>
+      </Relationship>
+      <Relationship type="Dependency" first="34" second="36">
+        <Label>
+        </Label>
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+      </Relationship>
+      <Relationship type="Dependency" first="12" second="36">
+        <Label>
+        </Label>
+        <StartOrientation>Horizontal</StartOrientation>
+        <EndOrientation>Horizontal</EndOrientation>
+      </Relationship>
+      <Relationship type="Dependency" first="36" second="39">
+        <Label>
+        </Label>
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+      </Relationship>
+      <Relationship type="Realization" first="41" second="42">
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+        <BendPoint relativeToStartShape="False">
+          <X>4461</X>
+          <Y>1008</Y>
+        </BendPoint>
+      </Relationship>
+      <Relationship type="Realization" first="41" second="11">
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+        <BendPoint relativeToStartShape="True">
+          <X>4459</X>
+          <Y>1283</Y>
+        </BendPoint>
+        <BendPoint relativeToStartShape="False">
+          <X>3282</X>
+          <Y>1310</Y>
+        </BendPoint>
+      </Relationship>
+      <Relationship type="Realization" first="45" second="43">
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+      </Relationship>
+      <Relationship type="Dependency" first="46" second="43">
+        <Label>
+        </Label>
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+      </Relationship>
+      <Relationship type="Dependency" first="47" second="43">
+        <Label>
+        </Label>
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+      </Relationship>
+      <Relationship type="Realization" first="48" second="43">
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+      </Relationship>
+      <Relationship type="Realization" first="50" second="49">
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+      </Relationship>
+      <Relationship type="Realization" first="51" second="49">
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+      </Relationship>
+      <Relationship type="Realization" first="53" second="52">
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+      </Relationship>
+      <Relationship type="Realization" first="54" second="55">
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+      </Relationship>
+      <Relationship type="Realization" first="54" second="56">
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+      </Relationship>
+      <Relationship type="Realization" first="57" second="55">
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+      </Relationship>
+      <Relationship type="Realization" first="57" second="56">
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+      </Relationship>
+      <Relationship type="Realization" first="58" second="55">
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+      </Relationship>
+      <Relationship type="Association" first="44" second="58">
+        <Label>
+        </Label>
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+        <Direction>Unidirectional</Direction>
+        <AssociationType>Composition</AssociationType>
+      </Relationship>
+      <Relationship type="Association" first="43" second="58">
+        <Label>
+        </Label>
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+        <BendPoint relativeToStartShape="False">
+          <X>5674</X>
+          <Y>2322</Y>
+        </BendPoint>
+        <Direction>Unidirectional</Direction>
+        <AssociationType>Association</AssociationType>
+      </Relationship>
+      <Relationship type="Dependency" first="58" second="57">
+        <Label>
+        </Label>
+        <StartOrientation>Horizontal</StartOrientation>
+        <EndOrientation>Horizontal</EndOrientation>
+      </Relationship>
+      <Relationship type="Association" first="52" second="58">
+        <Label>
+        </Label>
+        <StartOrientation>Horizontal</StartOrientation>
+        <EndOrientation>Horizontal</EndOrientation>
+        <Direction>Unidirectional</Direction>
+        <AssociationType>Association</AssociationType>
+      </Relationship>
+      <Relationship type="Dependency" first="7" second="34">
+        <Label>
+        </Label>
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+        <BendPoint relativeToStartShape="True">
+          <X>3508</X>
+          <Y>1299</Y>
+        </BendPoint>
+      </Relationship>
+      <Relationship type="Dependency" first="58" second="59">
+        <Label>
+        </Label>
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+      </Relationship>
+      <Relationship type="Dependency" first="49" second="61">
+        <Label>
+        </Label>
+        <StartOrientation>Horizontal</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+        <BendPoint relativeToStartShape="False">
+          <X>5366</X>
+          <Y>663</Y>
+        </BendPoint>
+      </Relationship>
+      <Relationship type="Dependency" first="49" second="60">
+        <Label>
+        </Label>
+        <StartOrientation>Horizontal</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+        <BendPoint relativeToStartShape="False">
+          <X>5956</X>
+          <Y>663</Y>
+        </BendPoint>
+      </Relationship>
+      <Relationship type="Association" first="59" second="61">
+        <Label>
+        </Label>
+        <StartOrientation>Horizontal</StartOrientation>
+        <EndOrientation>Horizontal</EndOrientation>
+        <Direction>Unidirectional</Direction>
+        <AssociationType>Composition</AssociationType>
+      </Relationship>
+      <Relationship type="Association" first="59" second="61">
+        <Label>
+        </Label>
+        <StartOrientation>Horizontal</StartOrientation>
+        <EndOrientation>Horizontal</EndOrientation>
+        <Direction>Unidirectional</Direction>
+        <AssociationType>Aggregation</AssociationType>
+      </Relationship>
+      <Relationship type="Association" first="59" second="60">
+        <Label>
+        </Label>
+        <StartOrientation>Horizontal</StartOrientation>
+        <EndOrientation>Horizontal</EndOrientation>
+        <Direction>Unidirectional</Direction>
+        <AssociationType>Aggregation</AssociationType>
+      </Relationship>
+      <Relationship type="Association" first="57" second="61">
+        <Label>
+        </Label>
+        <StartOrientation>Horizontal</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+        <BendPoint relativeToStartShape="True">
+          <X>5369</X>
+          <Y>1978</Y>
+        </BendPoint>
+        <Direction>Unidirectional</Direction>
+        <AssociationType>Association</AssociationType>
+      </Relationship>
+      <Relationship type="Association" first="54" second="60">
+        <Label>
+        </Label>
+        <StartOrientation>Horizontal</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+        <BendPoint relativeToStartShape="True">
+          <X>4649</X>
+          <Y>2086</Y>
+        </BendPoint>
+        <BendPoint relativeToStartShape="False">
+          <X>5968</X>
+          <Y>1358</Y>
+        </BendPoint>
+        <Direction>Unidirectional</Direction>
+        <AssociationType>Association</AssociationType>
+      </Relationship>
+      <Relationship type="Association" first="54" second="41">
+        <Label>
+        </Label>
+        <StartOrientation>Horizontal</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+        <BendPoint relativeToStartShape="True">
+          <X>4758</X>
+          <Y>2085</Y>
+        </BendPoint>
+        <Direction>Unidirectional</Direction>
+        <AssociationType>Association</AssociationType>
+      </Relationship>
+      <Relationship type="Association" first="57" second="41">
+        <Label>
+        </Label>
+        <StartOrientation>Vertical</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+        <BendPoint relativeToStartShape="True">
+          <X>5124</X>
+          <Y>2265</Y>
+        </BendPoint>
+        <Direction>Unidirectional</Direction>
+        <AssociationType>Association</AssociationType>
+      </Relationship>
+      <Relationship type="Association" first="58" second="41">
+        <Label>
+        </Label>
+        <StartOrientation>Horizontal</StartOrientation>
+        <EndOrientation>Vertical</EndOrientation>
+        <BendPoint relativeToStartShape="True">
+          <X>5462</X>
+          <Y>2265</Y>
+        </BendPoint>
+        <Direction>Unidirectional</Direction>
+        <AssociationType>Association</AssociationType>
       </Relationship>
     </Relationships>
   </ProjectItem>
